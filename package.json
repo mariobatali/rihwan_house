@@ -1,0 +1,16 @@
+{
+  "name": "rihwan-house",
+  "version": "1.0.0",
+  "description": "Offline pure-Node procedural DnB / Jungle / UK Garage / Ambient loop synthesizer and non-copying reference acoustic profiler.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "presets": "node dnb_loop.mjs --list-presets",
+    "render": "node dnb_loop.mjs",
+    "variants": "node dnb_loop.mjs --all-variants",
+    "example:cicadamata": "node dnb_loop.mjs --profile examples/12___World3_Main____CICADAMATA__Demo_Disc_OST.profile.json",
+    "example:tokyopill": "node dnb_loop.mjs --profile examples/Tokyopill_-_M_e_t_a_d_a_t_a.profile.json"
+  }
+}
