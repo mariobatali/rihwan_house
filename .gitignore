@@ -1,10 +1,18 @@
+# Heavy binaries, sample packs & rendered audio (reproducible locally)
 renders/
+vendor/
 *.wav
+*.mp3
+*.osc
+*.scd
+*.aiff
+*.flac
+
+# Python & Node artifacts
 __pycache__/
-*.py[cod]
-.pydeps/
-.venv/
-venv/
+*.pyc
 node_modules/
+
+# OS & editor clutter
 .DS_Store
 Thumbs.db

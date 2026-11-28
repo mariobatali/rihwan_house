@@ -1,16 +1,28 @@
 {
-  "name": "rihwan-house",
-  "version": "1.0.0",
-  "description": "Offline pure-Node procedural DnB / Jungle / UK Garage / Ambient loop synthesizer and non-copying reference acoustic profiler.",
+  "name": "rihwan_house",
+  "version": "2.0.0",
+  "description": "Algorithmic music laboratory — SuperCollider 3.14 + Mutable Instruments Eurorack + 181-key Javanese Gamelan Karawitan + Breakcore/Jungle + zero-dependency JS DnB/UKG synthesis and A/B Studio.",
   "type": "module",
-  "engines": {
-    "node": ">=18"
-  },
+  "main": "engines/js/dnb_loop.mjs",
   "scripts": {
-    "presets": "node dnb_loop.mjs --list-presets",
-    "render": "node dnb_loop.mjs",
-    "variants": "node dnb_loop.mjs --all-variants",
-    "example:cicadamata": "node dnb_loop.mjs --profile examples/12___World3_Main____CICADAMATA__Demo_Disc_OST.profile.json",
-    "example:tokyopill": "node dnb_loop.mjs --profile examples/Tokyopill_-_M_e_t_a_d_a_t_a.profile.json"
-  }
+    "studio": "node studio/serve_studio.mjs --port 4173",
+    "dnb": "node engines/js/dnb_loop.mjs",
+    "dnb:list": "node engines/js/dnb_loop.mjs --list-presets",
+    "dnb:all": "node engines/js/dnb_loop.mjs --all-variants"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "supercollider",
+    "gamelan",
+    "karawitan",
+    "mutable-instruments",
+    "breakcore",
+    "jungle",
+    "drum-and-bass",
+    "algorithmic-music",
+    "audio-synthesis"
+  ],
+  "license": "MIT"
 }

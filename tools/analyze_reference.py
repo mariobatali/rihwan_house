@@ -470,17 +470,20 @@ def infer_synth_params(
     )
 
     is_ukg = (122 <= bpm <= 145) and not is_ambient
+    is_future_ukg = is_ukg and (bands["sub"] >= 0.38 or (chop >= 0.65 and swing < 0.14))
     ukg = 1.0 if is_ukg else 0.0
     jungle = clamp01(0.65 * chop + 0.35 * clamp01((bpm - 152) / 24.0)) if not (is_ukg or is_ambient) else 0.0
     style = "ambient" if is_ambient else ("ukg" if is_ukg else ("jungle" if jungle >= 0.45 or dark >= 0.65 else "liquid"))
 
-    organ = clamp01(0.75 * ukg + 0.25 * clamp01((bands["lowmid"] - 0.18) / 0.3))
+    organ = 0.0 if is_future_ukg else clamp01(0.75 * ukg + 0.25 * clamp01((bands["lowmid"] - 0.18) / 0.3))
     stereo_width = round(clamp(0.75 + (spec["sideDbAbove150Hz"] + 12.0) / 18.0, 0.55, 1.45), 2)
     eq_tilt = round(clamp((hi_in_upper - low_in_upper + 0.15) * 0.4, -0.45, 0.45), 2)
     bars = max(16, int(round(bpm / 4.0)))
 
     # Select cohesive progression, break kit & voices from measured features
-    if is_ukg:
+    if is_future_ukg:
+        break_kit = "future_ukg"
+    elif is_ukg:
         break_kit = "ukg"
     elif is_ambient:
         break_kit = "halftime"
@@ -506,6 +509,8 @@ def infer_synth_params(
         progression = "vespers_cluster"
     elif harm["pedalScore"] >= 2.3 and dark >= 0.65:
         progression = "tech_pedal"
+    elif is_future_ukg:
+        progression = "villager_soul"
     elif is_ukg:
         progression = "ukg_soul"
     elif harm["extensionWeight"] >= 0.26 and dark < 0.42:
@@ -515,10 +520,11 @@ def infer_synth_params(
     else:
         progression = "dream_breakcore" if chop >= 0.55 and dark < 0.55 else "liquid_uplift"
 
-    bass_style = "ukg_organ" if is_ukg else ("neuro_fm" if aggro >= 0.62 or (grit >= 0.55 and reese >= 0.72) else ("warm_pluck" if dark < 0.48 and reese < 0.7 else "sub_reese"))
-    pad_style = "hollow_vespers" if hollow >= 0.6 else ("rhodes_pad" if dark < 0.50 and (is_ukg or air >= 0.55) else ("warm_strings" if dark >= 0.48 else "lush_saw"))
+    bass_style = "gliding_sub" if is_future_ukg else ("ukg_organ" if is_ukg else ("neuro_fm" if aggro >= 0.62 or (grit >= 0.55 and reese >= 0.72) else ("warm_pluck" if dark < 0.48 and reese < 0.7 else "sub_reese")))
+    pad_style = "velvet_poly" if is_future_ukg else ("hollow_vespers" if hollow >= 0.6 else ("rhodes_pad" if dark < 0.50 and (is_ukg or air >= 0.55) else ("warm_strings" if dark >= 0.48 else "lush_saw")))
     lead_style = (
-        "chime_arp" if chimes >= 0.72 and dark < 0.45
+        "vocal_chops" if is_future_ukg
+        else "chime_arp" if chimes >= 0.72 and dark < 0.45
         else "rhodes_stab" if is_ukg and dark < 0.65
         else "sparse_dub" if dark >= 0.68 and chimes < 0.50 and aggro < 0.65
         else "dream_pluck" if (chop >= 0.55 and dark < 0.55 and aggro < 0.68)
@@ -534,11 +540,11 @@ def infer_synth_params(
         "seed": seed,
         "form": "custom" if use_custom_form else form,
         "progression": progression,
-        "chordBars": harm["chordBars"],
+        "chordBars": 1 if is_future_ukg else harm["chordBars"],
         "keyOffset": harm["keyOffsetToA"] if keep_key else 0,
         "breakKit": break_kit,
-        "kickFlavor": "sub808" if bands["sub"] > 0.16 else ("tight" if is_ukg or aggro >= 0.7 else "punch"),
-        "snareTone": "rim_layered" if is_ukg else ("tight_crack" if aggro >= 0.6 else ("fat_low" if break_kit == "techstep" else "warm_wood")),
+        "kickFlavor": "club_punch" if is_future_ukg else ("sub808" if bands["sub"] > 0.16 else ("tight" if is_ukg or aggro >= 0.7 else "punch")),
+        "snareTone": "club_snap" if is_future_ukg else ("rim_layered" if is_ukg else ("tight_crack" if aggro >= 0.6 else ("fat_low" if break_kit == "techstep" else "warm_wood"))),
         "bassStyle": bass_style,
         "padStyle": pad_style,
         "leadStyle": lead_style,

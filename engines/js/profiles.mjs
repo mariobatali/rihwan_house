@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const FORMS = ['classic', 'narrative', 'roller', 'double_drop', 'step_switch', 'ambient_drift', 'custom'];
+export const FORMS = ['classic', 'narrative', 'roller', 'double_drop', 'step_switch', 'ambient_drift', 'promo_kinetic', 'promo_hybrid', 'promo_djrum', 'promo_lategame_djrum', 'custom'];
 export const PROGRESSIONS = [
   'liquid_uplift',
   'bukem_jazz',
@@ -17,17 +17,19 @@ export const PROGRESSIONS = [
   'vespers_cluster',
   'dark_phrygian',
   'ukg_soul',
+  'villager_soul',
+  'djrum_phrygian',
   'tech_pedal',
   'tritone_aggro',
 ];
-export const BREAK_KITS = ['auto', 'twostep', 'amen', 'apache', 'think', 'techstep', 'halftime', 'ukg'];
-export const KICK_FLAVORS = ['punch', 'sub808', 'tight'];
-export const SNARE_TONES = ['warm_wood', 'tight_crack', 'fat_low', 'rim_layered'];
-export const BASS_STYLES = ['auto', 'sub_reese', 'warm_pluck', 'neuro_fm', 'ukg_organ'];
-export const PAD_STYLES = ['auto', 'lush_saw', 'hollow_vespers', 'rhodes_pad', 'warm_strings'];
+export const BREAK_KITS = ['auto', 'twostep', 'amen', 'apache', 'think', 'techstep', 'halftime', 'ukg', 'future_ukg', 'djrum_poly', 'djrum_lategame'];
+export const KICK_FLAVORS = ['punch', 'sub808', 'tight', 'club_punch'];
+export const SNARE_TONES = ['warm_wood', 'tight_crack', 'fat_low', 'rim_layered', 'club_snap'];
+export const BASS_STYLES = ['auto', 'sub_reese', 'warm_pluck', 'neuro_fm', 'ukg_organ', 'gliding_sub', 'rubber_sub'];
+export const PAD_STYLES = ['auto', 'lush_saw', 'hollow_vespers', 'rhodes_pad', 'warm_strings', 'velvet_poly', 'phrygian_wall'];
 export const LEAD_STYLES = [
   'auto', 'dream_pluck', 'dream_lead', 'chime_arp', 'fm_bell',
-  'rhodes_stab', 'ethereal_flute', 'choir_blips', 'sparse_dub',
+  'rhodes_stab', 'ethereal_flute', 'choir_blips', 'sparse_dub', 'vocal_chops', 'ricochet_occult',
 ];
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, Number(x)));
@@ -148,6 +150,65 @@ export const PRESETS = {
     hollow: 0.8, detuneCents: 28, perc: 0.45, melodyDensity: 0.78,
     eqTilt: 0.05, stereoWidth: 1.15, dlySubdiv: 2, revSize: 0.91, revDamp: 0.48, revWet: 3.0, duckDepth: 0.85,
   },
+  '11_stasis_kinetic_ukg': {
+    title: '11 - Stasis Kinetic UKG (138 BPM Future-Club 2-Step, Gliding 808 Sub & Chopped Vocal Formants)',
+    style: 'ukg', bpm: 138, bars: 36, seed: 138,
+    form: 'step_switch', progression: 'villager_soul', chordBars: 1,
+    breakKit: 'future_ukg', kickFlavor: 'club_punch', snareTone: 'club_snap',
+    bassStyle: 'gliding_sub', padStyle: 'velvet_poly', leadStyle: 'vocal_chops',
+    jungle: 0.12, dark: 0.28, chop: 0.90, reese: 0.14, grit: 0.30,
+    air: 0.78, chimes: 0.28, aggro: 0.32, ukg: 1.0, swing: 0.01, organ: 0.0,
+    hollow: 0.24, detuneCents: 0, perc: 0.36, melodyDensity: 0.74,
+    eqTilt: 0.08, stereoWidth: 0.88, dlySubdiv: 3, revSize: 0.91, revDamp: 0.44, revWet: 1.85, duckDepth: 0.90,
+  },
+  '12_promo_kinetic_5_0': {
+    title: '12 - Superdemon 5.0 Kinetic Promo Score (144 BPM / 36.57s Villager Stasis-Drop & Vocal-Chop Cut)',
+    style: 'ukg', bpm: 144, bars: 22, seed: 144,
+    oneshot: true, durationSec: 36.57,
+    form: 'promo_kinetic', progression: 'villager_soul', chordBars: 1,
+    breakKit: 'future_ukg', kickFlavor: 'club_punch', snareTone: 'club_snap',
+    bassStyle: 'gliding_sub', padStyle: 'velvet_poly', leadStyle: 'vocal_chops',
+    jungle: 0.15, dark: 0.26, chop: 0.94, reese: 0.12, grit: 0.32,
+    air: 0.82, chimes: 0.30, aggro: 0.36, ukg: 1.0, swing: 0.01, organ: 0.0,
+    hollow: 0.24, detuneCents: 0, perc: 0.40, melodyDensity: 0.80,
+    eqTilt: 0.10, stereoWidth: 0.86, dlySubdiv: 3, revSize: 0.92, revDamp: 0.42, revWet: 1.95, duckDepth: 0.92,
+  },
+  '13_promo_hybrid_villager_djrum': {
+    title: '13 - Superdemon 5.0 Hybrid Kinetic Score (144 BPM / 36.57s Villager Stasis x DjRUM Polyrhythm & Phrygian Wall)',
+    style: 'jungle', bpm: 144, bars: 22, seed: 2026,
+    oneshot: true, durationSec: 36.57,
+    form: 'promo_hybrid', progression: 'djrum_phrygian', chordBars: 1,
+    breakKit: 'djrum_poly', kickFlavor: 'club_punch', snareTone: 'club_snap',
+    bassStyle: 'gliding_sub', padStyle: 'phrygian_wall', leadStyle: 'vocal_chops',
+    jungle: 0.65, dark: 0.68, chop: 0.96, reese: 0.24, grit: 0.44,
+    air: 0.72, chimes: 0.22, aggro: 0.62, ukg: 0.65, swing: 0.0, organ: 0.0,
+    hollow: 0.62, detuneCents: 0, perc: 0.95, melodyDensity: 0.65,
+    eqTilt: 0.02, stereoWidth: 0.92, dlySubdiv: 3, revSize: 0.92, revDamp: 0.44, revWet: 2.05, duckDepth: 0.88,
+  },
+  '14_promo_djrum_occult': {
+    title: '14 - Superdemon 5.0 Pure DjRUM Occult-Percussion Score (144 BPM / 36.57s 4:3 Toms, Ricochet Breaks & Phrygian Brass)',
+    style: 'jungle', bpm: 144, bars: 22, seed: 303,
+    oneshot: true, durationSec: 36.57,
+    form: 'promo_djrum', progression: 'djrum_phrygian', chordBars: 1,
+    breakKit: 'djrum_poly', kickFlavor: 'club_punch', snareTone: 'tight_crack',
+    bassStyle: 'rubber_sub', padStyle: 'phrygian_wall', leadStyle: 'ricochet_occult',
+    jungle: 0.92, dark: 0.84, chop: 1.0, reese: 0.30, grit: 0.56,
+    air: 0.66, chimes: 0.14, aggro: 0.76, ukg: 0.25, swing: 0.0, organ: 0.0,
+    hollow: 0.78, detuneCents: 0, perc: 1.0, melodyDensity: 0.50,
+    eqTilt: -0.04, stereoWidth: 0.96, dlySubdiv: 2, revSize: 0.93, revDamp: 0.46, revWet: 1.85, duckDepth: 0.82,
+  },
+  '15_promo_lategame_djrum': {
+    title: '15 - Superdemon 5.0 Late-Game DjRUM Promo Score (144 BPM / 36.57s Villager Intro, Consistent 4:3 Roll, Vespers Choir, Neuro/Reese & Dark Bells)',
+    style: 'jungle', bpm: 144, bars: 22, seed: 505,
+    oneshot: true, durationSec: 36.57,
+    form: 'promo_lategame_djrum', progression: 'vespers_cluster', chordBars: 2,
+    breakKit: 'djrum_lategame', kickFlavor: 'club_punch', snareTone: 'club_snap',
+    bassStyle: 'neuro_fm', padStyle: 'hollow_vespers', leadStyle: 'fm_bell',
+    jungle: 0.88, dark: 0.86, chop: 0.86, reese: 0.88, grit: 0.62,
+    air: 0.58, chimes: 0.32, aggro: 0.74, ukg: 0.20, swing: 0.0, organ: 0.0,
+    hollow: 0.88, detuneCents: 14, perc: 0.85, melodyDensity: 0.62,
+    eqTilt: -0.02, stereoWidth: 0.94, dlySubdiv: 2, revSize: 0.92, revDamp: 0.48, revWet: 2.15, duckDepth: 0.84,
+  },
 };
 
 export function loadProfileFile(filePath) {
@@ -236,8 +297,11 @@ export function resolveConfig(raw = {}) {
     ? raw.progression
     : autoProgression({ aggro, dark, hollow, ukg, jungle });
 
-  const chordBars = Number(raw.chordBars) === 2 ? 2 : 4;
+  const chordBarsRaw = Number(raw.chordBars);
+  const chordBars = chordBarsRaw === 1 ? 1 : chordBarsRaw === 2 ? 2 : 4;
   const keyOffset = Math.round(clamp(raw.keyOffset ?? 0, -12, 12));
+  const oneshot = Boolean(raw.oneshot);
+  const durationSec = raw.durationSec !== undefined && raw.durationSec !== null ? clamp(raw.durationSec, 4, 300) : null;
 
   const breakKitRaw = BREAK_KITS.includes(raw.breakKit) ? raw.breakKit : 'auto';
   const breakKit = breakKitRaw === 'auto' ? autoBreakKit({ style, ukg, jungle, chop, aggro, perc, swing }) : breakKitRaw;
@@ -268,7 +332,7 @@ export function resolveConfig(raw = {}) {
 
   return {
     title: raw.title ?? `${style} / ${breakKit} / ${progression}`,
-    style, bpm, bars, seed,
+    style, bpm, bars, seed, oneshot, durationSec,
     form, progression, chordBars, keyOffset,
     breakKit, kickFlavor, snareTone, bassStyle, padStyle, leadStyle,
     jungle, dark, chop, reese, grit, air, chimes, aggro, ukg, swing, organ, hollow, perc,

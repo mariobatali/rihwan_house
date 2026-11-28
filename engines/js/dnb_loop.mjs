@@ -18,7 +18,7 @@ const IS_EMBEDDED = path.basename(SCRIPT_DIR) === 'music'
   && fs.existsSync(path.join(PARENT_ROOT, 'other_resources'));
 const ROOT = IS_EMBEDDED ? PARENT_ROOT : SCRIPT_DIR;
 const DEFAULT_OUT_DIR = IS_EMBEDDED
-  ? path.join(PARENT_ROOT, 'other_resources', 'music')
+  ? path.join(PARENT_ROOT, 'renders')
   : path.join(SCRIPT_DIR, 'renders');
 const TAU = Math.PI * 2;
 const SR = 44100;
@@ -119,6 +119,17 @@ const CHORDS = {
   AmPhryg:   { root: 33, fifth: 39, pad: [57, 58, 60, 64, 67, 71] },
   BbMinMaj:  { root: 34, fifth: 41, pad: [53, 56, 58, 60, 65] },
   EbDim7:    { root: 39, fifth: 33, pad: [51, 54, 57, 60, 63] },
+  // Velvet Future-UKG / Villager-inspired bittersweet soulful voicings (Key of A)
+  Am9_velvet:   { root: 33, fifth: 40, pad: [57, 60, 64, 67, 71] },
+  Cmaj9_velvet: { root: 36, fifth: 31, pad: [55, 60, 62, 64, 71] },
+  Fmaj9_velvet: { root: 29, fifth: 36, pad: [53, 57, 60, 64, 67] },
+  Dm9_velvet:   { root: 38, fifth: 33, pad: [53, 57, 60, 64, 69] },
+  Em7_velvet:   { root: 40, fifth: 35, pad: [55, 59, 62, 64, 71] },
+  // DjRUM occult Phrygian / semitone-friction cathedral voicings (Key of A: A-Bb-C-E-F rub!)
+  AmPhrygWall:  { root: 33, fifth: 40, pad: [45, 57, 58, 60, 64, 65] },
+  BbMaj7s11:    { root: 34, fifth: 41, pad: [46, 57, 58, 62, 64, 69] },
+  Fmaj7b5Wall:  { root: 29, fifth: 36, pad: [41, 53, 57, 60, 64, 65] },
+  EmPhrygWall:  { root: 40, fifth: 35, pad: [40, 52, 53, 57, 59, 64] },
 };
 
 const PROG_MAP = {
@@ -133,6 +144,8 @@ const PROG_MAP = {
   vespers_cluster:      ['AmAdd9', 'FmMaj9', 'DmAdd9', 'Bbmaj7b5', 'AmAdd9', 'FmMaj9', 'DmAdd9', 'EmAdd9'],
   dark_phrygian:        ['AmAdd9', 'Bbmaj7b5', 'AmAdd9', 'FmMaj9', 'DmAdd9', 'Bbmaj7b5', 'EmAdd9', 'AmPhryg'],
   ukg_soul:             ['Am11', 'Dm9', 'G13sus4', 'Cmaj9', 'Fmaj9', 'Dm11', 'Bm7b5', 'Em7'],
+  villager_soul:        ['Am9_velvet', 'Cmaj9_velvet', 'Fmaj9_velvet', 'Dm9_velvet', 'Am9_velvet', 'Cmaj9_velvet', 'Fmaj9_velvet', 'Em7_velvet'],
+  djrum_phrygian:       ['AmPhrygWall', 'Am9_velvet', 'Fmaj7b5Wall', 'BbMaj7s11', 'AmPhrygWall', 'BbMaj7s11', 'Fmaj7b5Wall', 'EmPhrygWall'],
   tech_pedal:           ['AmPhryg', 'AmPhryg', 'Bbmaj7b5', 'AmPhryg', 'AmAdd9', 'AmPhryg', 'FmMaj9', 'EmAdd9'],
   tritone_aggro:        ['AmPhryg', 'BbMinMaj', 'AmPhryg', 'EbDim7', 'AmPhryg', 'Bbmaj7b5', 'EbDim7', 'EmAdd9'],
 };
@@ -244,6 +257,56 @@ function buildStructure(cfg, BARS) {
       else if (b < htEnd) { sections[b] = 'halftime'; barEnergy[b] = 0.65; }
       else { sections[b] = 'climax'; barEnergy[b] = 0.98; }
     }
+  } else if (form === 'promo_lategame_djrum') {
+    // Villager abyssal intro (Bars 0-1) -> Relentless, consistent DjRUM 4:3 groove + late-game Superdemon instrumentation
+    // (Hollow Vespers choir, Neuro/Reese grind, cold dark FM bells, Phrygian wall & cymbal wash; NEVER drops momentum 3.33-30.00s!)
+    const mapBar = b => {
+      const u = BARS === 22 ? b : Math.floor((b / BARS) * 22);
+      if (u === 0) return ['void_intro', 0.16];
+      if (u === 1) return ['filter_rise', 0.46];
+      if (u <= 4) return ['lg_rollA', 0.86];
+      if (u <= 7) return ['lg_rollB', 0.92];
+      if (u <= 9) return ['lg_pocket', 0.78]; // Consistent groove stays locked under dark filter tunnel!
+      if (u <= 11) return ['lg_drive', 0.94];
+      if (u <= 13) return ['lg_climaxA', 0.98];
+      if (u <= 15) return ['lg_climaxB', 1.00];
+      if (u === 16) return ['lg_ritual', 0.90];
+      if (u === 17) return ['lg_ritual', 1.00];
+      return ['halo_outro', u === 18 ? 0.24 : u === 19 ? 0.10 : 0.0];
+    };
+    for (let b = 0; b < BARS; b++) {
+      const [sec, e] = mapBar(b);
+      sections[b] = sec;
+      barEnergy[b] = e;
+    }
+  } else if (form === 'promo_kinetic' || form === 'promo_hybrid' || form === 'promo_djrum') {
+    // Timeline-locked 22-bar kinetic trailer arc (144 BPM = 36.67s, trimmed to 36.57s):
+    // Bar 0 (0.00s): Abyssal Void Title Drone | Bar 1 (1.67s): Underwater Filter-Rise -> First Slash
+    // Bars 2-3 (3.33s): Drop 1A (First Slash + Ouroboros) | Bar 4 (6.67s): Lift + Rainbow Cut Impact
+    // Bars 5-7 (8.33s): Hook A (Rainbow Lattice) | Bars 8-9 (13.33s): Stasis Vacuum Freeze / Dark Focus (Bastion)
+    // Bars 10-11 (16.67s): Drop 2A (Laser Arena) | Bars 12-13 (20.00s): Climax A (The Eclipse Reveal!)
+    // Bars 14-15 (23.33s): Climax B Maximum Overload (Herald Peak) | Bars 16-17 (26.67s): Final Ritual Containment & 5-Star Build
+    // Bars 18-21 (30.00-36.57s): Shatter -> Abyssal Wide-Stereo Halo Outro (clears space for 6.2s Victory Chimes)
+    const mapBar = b => {
+      const u = BARS === 22 ? b : Math.floor((b / BARS) * 22);
+      if (u === 0) return ['void_intro', form === 'promo_djrum' ? 0.22 : 0.16];
+      if (u === 1) return ['filter_rise', 0.48];
+      if (u <= 3) return ['drop1_raw', 0.86];
+      if (u === 4) return ['drop1_lift', 0.92];
+      if (u <= 7) return ['hookA', 0.95];
+      if (u <= 9) return [form === 'promo_djrum' ? 'djrum_tension' : 'stasis_vacuum', form === 'promo_djrum' ? 0.62 : 0.22];
+      if (u <= 11) return ['drop2_club', 0.92];
+      if (u <= 13) return ['climaxA', 0.98];
+      if (u <= 15) return ['climaxB', 1.00];
+      if (u === 16) return ['ritual_build', 0.58];
+      if (u === 17) return ['ritual_build', 0.92];
+      return ['halo_outro', u === 18 ? 0.24 : u === 19 ? 0.10 : 0.0];
+    };
+    for (let b = 0; b < BARS; b++) {
+      const [sec, e] = mapBar(b);
+      sections[b] = sec;
+      barEnergy[b] = e;
+    }
   } else if (form === 'ambient_drift') {
     const dEnd = Math.max(4, Math.round(BARS * 0.25));
     const brkStart = Math.round(BARS * 0.55);
@@ -277,13 +340,17 @@ function buildStructure(cfg, BARS) {
 
   const transitionIntoFull = [];
   const transitionIntoBreak = [];
+  const isFullSec = s => ['fullA', 'fullB', 'climax', 'drop1_raw', 'hookA', 'drop2_club', 'climaxA', 'lg_rollA', 'lg_drive', 'lg_climaxA'].includes(s);
+  const isCalmSec = s => ['drift', 'verse', 'break', 'halftime', 'outro', 'void_intro', 'filter_rise', 'stasis_vacuum', 'djrum_tension', 'ritual_build'].includes(s);
   for (let b = 1; b < BARS; b++) {
     const prev = sections[b - 1], cur = sections[b];
     if (prev !== cur) {
-      if ((cur === 'fullA' || cur === 'fullB' || cur === 'climax') && (prev === 'drift' || prev === 'verse' || prev === 'break' || prev === 'halftime' || prev === 'outro')) {
+      if (isFullSec(cur) && isCalmSec(prev)) {
         transitionIntoFull.push(b);
-      } else if (cur === 'break') {
+      } else if (cur === 'break' || cur === 'stasis_vacuum' || cur === 'halo_outro') {
         transitionIntoBreak.push(b);
+      } else if (cur === 'climaxA' && prev === 'drop2_club') {
+        transitionIntoFull.push(b);
       }
     }
   }
@@ -294,7 +361,7 @@ export function renderLoop(rawCfg) {
   const t0Clock = Date.now();
   const cfg = resolveConfig(rawCfg);
   const {
-    style: STYLE, bpm: BPM, bars: BARS, seed: SEED,
+    style: STYLE, bpm: BPM, bars: BARS, seed: SEED, oneshot: ONESHOT, durationSec: DURATION_SEC,
     form: FORM, progression: PROG_NAME, chordBars: CHORD_BARS, keyOffset: KEY_OFF,
     breakKit: BREAK_KIT, kickFlavor: KICK_FLAVOR, snareTone: SNARE_TONE,
     bassStyle: BASS_STYLE, padStyle: PAD_STYLE, leadStyle: LEAD_STYLE,
@@ -307,7 +374,11 @@ export function renderLoop(rawCfg) {
   } = cfg;
 
   const BEAT = 60 / BPM, STEP = BEAT / 4, BAR = BEAT * 4, LOOP = BAR * BARS;
-  const N = Math.round(LOOP * SR), PASSES = 2, TOTAL = N * PASSES;
+  const N = Math.round(LOOP * SR);
+  const OUT_N = (ONESHOT && DURATION_SEC) ? Math.round(DURATION_SEC * SR) : N;
+  const PASSES = ONESHOT ? 1 : 2;
+  const TOTAL = ONESHOT ? Math.max(N, OUT_N) : N * PASSES;
+  const OUT_OFFSET = ONESHOT ? 0 : N;
 
   function hash(str, n = 0) {
     let h = (2166136261 ^ SEED) >>> 0;
@@ -467,13 +538,28 @@ export function renderLoop(rawCfg) {
 
   // ---------------------------------------------------------------- events
   const ev = {
-    kick: [], snare: [], snareSoft: [], rim: [], hat: [], ride: [], think: [], perc: [],
+    kick: [], snare: [], snareSoft: [], rim: [], hat: [], clubHat: [], ride: [], think: [], perc: [], glitchTick: [],
+    tunedTom: [], ricochetClick: [], slingshotWhip: [], cymbalWash: [],
     crash: [], revCym: [], impact: [], riser: [],
-    sub: [], reese: [], pluckBass: [], neuroBass: [], organ: [],
-    pad: [], choir: [], bell: [], chime: [], blip: [], rhodes: [], flute: [], dubStab: [],
-    dreamPluck: [], dreamLead: [],
+    sub: [], glidingSub: [], rubberBass: [], reese: [], pluckBass: [], neuroBass: [], organ: [],
+    pad: [], phrygianWall: [], voidDrone: [], choir: [], bell: [], chime: [], blip: [], rhodes: [], flute: [], dubStab: [],
+    dreamPluck: [], dreamLead: [], vocalChop: [],
   };
   const add = (list, e) => { e.id = list.length; list.push(e); };
+
+  function emitGlitchBurst(bar, startStep, count = 6, stepDur = 0.5, pitchBase = 0, vel = 0.78) {
+    for (let k = 0; k < count; k++) {
+      const u = k / Math.max(1, count - 1);
+      add(ev.glitchTick, {
+        t: T(bar, startStep + k * stepDur, false),
+        dur: Math.max(0.025, stepDur * STEP * 0.92),
+        v: vel * (0.62 + 0.45 * u),
+        pitch: pitchBase + (k % 3 === 2 ? 5 : k * 0.9),
+        pan: (k % 2 === 0 ? -1 : 1) * (0.28 + 0.35 * u),
+        kind: k % 2 === 0 ? 'rim' : 'grain',
+      });
+    }
+  }
 
   function emitSnareFill(bar, styleMode) {
     if (styleMode === 'amen' || styleMode === 'climax') {
@@ -492,11 +578,31 @@ export function renderLoop(rawCfg) {
     }
   }
 
+  let lastGlideMidi = null;
   function scheduleBass(bar, ch, pat, cutLastBeat, energyScale = 1) {
     for (const [s, len, semiOff, boom] of pat) {
       if (cutLastBeat && s >= 12) continue;
       const l = cutLastBeat ? Math.min(len, 12 - s) : len;
       const m = ch.root + semiOff;
+      if (BASS_STYLE === 'rubber_sub') {
+        add(ev.rubberBass, {
+          t: T(bar, s), dur: l * STEP, m, bendSemis: semiOff !== 0 ? (semiOff > 0 ? 5 : -4) : (boom ? 3 : -2),
+          v: Math.min(1.05, 0.96 * energyScale), boom: !!boom,
+        });
+        lastGlideMidi = m;
+        continue;
+      }
+      if (BASS_STYLE === 'gliding_sub') {
+        add(ev.glidingSub, {
+          t: T(bar, s), dur: l * STEP, m, glideFrom: lastGlideMidi,
+          v: Math.min(1.05, 0.96 * energyScale), boom: !!boom,
+        });
+        lastGlideMidi = m;
+        if (REESE > 0.25 && energyScale >= 0.85) {
+          add(ev.reese, { t: T(bar, s), dur: l * STEP, m: m + 12, v: REESE * 0.36 * energyScale, glideFrom: semiOff !== 0 ? ch.root + 12 : null });
+        }
+        continue;
+      }
       add(ev.sub, { t: T(bar, s), dur: l * STEP, m, v: Math.min(1, 0.95 * energyScale), att: 0.005, boom: !!boom && (JUNGLE > 0 || AGGRO > 0 || KICK_FLAVOR === 'sub808') });
       if (BASS_STYLE === 'warm_pluck') {
         add(ev.pluckBass, { t: T(bar, s), dur: l * STEP, m: m + 12, v: 0.88 * energyScale });
@@ -539,6 +645,305 @@ export function renderLoop(rawCfg) {
       if (fill && STYLE !== 'ambient') emitSnareFill(bar, 'twostep');
       const bassH = odd ? [[0, 8, 0, true], [8, 4, 7, false], [12, 4, -2, false]] : [[0, 10, 0, true], [10, 6, 3, false]];
       scheduleBass(bar, ch, bassH, cutLastBeat, energyScale);
+      return;
+    }
+
+    if (kit === 'djrum_lategame') {
+      // Consistent, hypnotic, non-stop DjRUM 4:3 rolling hand-drum/tom + tight late-game jungle breakbeat + Neuro/Reese sub
+      // Zero cartoon whips, zero scattered blips, zero abrupt groove kills!
+      const isFilterRise = sec === 'filter_rise';
+      const isPocket = sec === 'lg_pocket';
+      const isPeak = sec === 'lg_climaxA' || sec === 'lg_climaxB' || sec === 'lg_ritual';
+      const isDrive = sec === 'lg_drive' || sec === 'lg_rollB' || isPeak;
+
+      // 1. Consistent warm, deep, woody 4:3 tuned tom/hand-drum ostinato (wraps cleanly across barlines)
+      const tomNotes = [45, 45, 48, 50, 45, 52, 48, 46].map(m => m + KEY_OFF); // Dark A minor / Phrygian low toms
+      const gStart = bar * 16;
+      for (let s = 0; s < 16; s++) {
+        if (cutLastBeat && s >= 12) break;
+        const gStep = gStart + s;
+        const isPoly3 = (gStep % 3 === 0);
+        const isGhost3 = (isDrive || isPocket) && (gStep % 6 === 5);
+        if (isPoly3 || isGhost3) {
+          const idx = Math.floor(gStep / 3) % tomNotes.length;
+          const tv = (isPoly3 ? 0.78 : 0.44) * (isFilterRise ? 0.76 : isPocket ? 0.84 : energyScale);
+          add(ev.tunedTom, {
+            t: T(bar, s, false), m: tomNotes[idx], v: tv,
+            pan: (((gStep % 4) - 1.5) * 0.22), tight: isGhost3, warm: true,
+          });
+        }
+      }
+
+      // 2. Rock-solid consistent club-jungle kick + crisp dry backbeat snare + rolling jungle ghosts
+      const kPat = odd
+        ? [[0, 1.0], [6, 0.72], [10, 0.96], [14, 0.70]]
+        : [[0, 1.0], [7, 0.68], [10, 0.98]];
+      for (const [s, v] of kPat) {
+        if (cutLastBeat && s >= 12) continue;
+        add(ev.kick, { t: T(bar, s, false), v: v * (isFilterRise ? 0.72 : energyScale), pitch: isPeak ? -1 : 0 });
+      }
+      add(ev.snare, { t: T(bar, 4, false), v: (isFilterRise ? 0.68 : 0.98) * energyScale, pitch: 0 });
+      if (!cutLastBeat) {
+        add(ev.snare, { t: T(bar, 12, false), v: (isFilterRise ? 0.75 : 0.96) * energyScale, pitch: 0 });
+      }
+      // Smooth rolling jungle ghost snares & Think-break upper shuffle (never erratic!)
+      const ghosts = odd ? [[2, 0.26], [7, 0.34], [9, 0.30], [15, 0.34]] : [[3, 0.24], [7, 0.32], [9, 0.28], [13.5, 0.28]];
+      for (const [s, v] of ghosts) {
+        if (cutLastBeat && s >= 12) continue;
+        add(ev.snare, { t: T(bar, s, false), v: v * energyScale, pitch: 1, ghost: true, tight: true });
+      }
+      if (!isFilterRise && !isPocket) {
+        for (let s = 0; s < 16; s++) {
+          if (cutLastBeat && s >= 12) break;
+          add(ev.think, { t: T(bar, s, false), v: (s % 4 === 2 ? 0.72 : s % 2 ? 0.42 : 0.28) * energyScale });
+        }
+      }
+
+      // 3. Crisp consistent offbeat-8th airy club hats + late-game driving 8th rides from Bar 10 onward
+      for (let s = 0; s < 16; s++) {
+        if (cutLastBeat && s >= 12) break;
+        const isOff8 = (s === 2 || s === 6 || s === 10 || s === 14);
+        add(ev.clubHat, {
+          t: T(bar, s, false), v: (isOff8 ? 0.84 : s % 2 ? 0.42 : 0.22) * (isFilterRise ? 0.72 : energyScale),
+          open: isOff8 && !isFilterRise && !isPocket, chokeSec: isOff8 ? 1.65 * STEP : 0.8 * STEP,
+        });
+      }
+      if (sec === 'lg_drive' || isPeak) {
+        for (let s = 0; s < 16; s += 2) {
+          if (cutLastBeat && s >= 12) break;
+          add(ev.ride, { t: T(bar, s, false), v: (s % 4 === 2 ? 0.56 : 0.38) * energyScale });
+        }
+      }
+
+      // Subtle cohesive snare pickup on bar 1 (Villager filter rise) and every 4-bar phrase end
+      if (isFilterRise) {
+        for (const [s, v, p] of [[12, 0.62, 0], [13, 0.70, 1], [14, 0.82, 2], [15, 0.94, 3]]) {
+          add(ev.snare, { t: T(bar, s, false), v, pitch: p, tight: true });
+        }
+      } else if (fill && !cutLastBeat && sec !== 'lg_ritual') {
+        for (const [s, v, p] of [[13, 0.54, 1], [14, 0.72, 2], [14.5, 0.56, 2], [15, 0.86, 3], [15.5, 0.74, 4]]) {
+          add(ev.snare, { t: T(bar, s, false), v, pitch: p, tight: true });
+        }
+      }
+
+      // 4. Late-game Superdemon Bass: Clean mono gliding 808 sub + grinding dark Reese / Neuro-FM layer!
+      const b4 = bar % 4;
+      const bassPat = isFilterRise
+        ? [[0, 8, 0, false], [8, 8, 0, false]]
+        : isPocket
+          ? [[0, 10, 0, true], [10, 6, 0, false]]
+          : (b4 === 3
+              ? [[0, 6, 0, true], [6, 4, 1, false], [10, 3, 7, true], [13, 3, 3, false]]
+              : (odd ? [[0, 6, 0, true], [6, 4, 1, false], [10, 6, 0, true]]
+                     : [[0, 10, 0, true], [10, 6, 0, false]]));
+      for (const [s, len, semiOff, boom] of bassPat) {
+        if (cutLastBeat && s >= 12) continue;
+        const l = cutLastBeat ? Math.min(len, 12 - s) : len;
+        const m = ch.root + semiOff;
+        add(ev.glidingSub, { t: T(bar, s, false), dur: l * STEP, m, glideFrom: lastGlideMidi, v: (isFilterRise ? 0.58 : 0.95) * energyScale, boom: !!boom });
+        lastGlideMidi = m;
+        // Layer menacing Reese in rollA/rollB, escalating to grinding Neuro-FM in drive/climax/ritual!
+        if (!isFilterRise && !isPocket) {
+          add(ev.reese, { t: T(bar, s, false), dur: l * STEP, m: m + 12, v: (isDrive ? 0.88 : 0.58) * energyScale, glideFrom: semiOff !== 0 ? ch.root + 12 : null });
+          if (sec === 'lg_drive' || isPeak) {
+            add(ev.neuroBass, { t: T(bar, s, false), dur: l * STEP, m: m + 12, v: (isPeak ? 0.82 : 0.62) * energyScale, glideFrom: semiOff !== 0 ? ch.root + 12 : null });
+          }
+        }
+      }
+      return;
+    }
+
+    if (kit === 'djrum_poly') {
+      // DjRUM "I Wander (III)" tactile 4:3 tuned-tom polyrhythms + chopped ricochet jungle breaks + ceremonial stomp
+      const isPeak = sec === 'climaxA' || sec === 'climaxB' || sec === 'climax';
+      const isFilterRise = sec === 'filter_rise';
+      const isPureDjrum = FORM === 'promo_djrum';
+      const isDrop2 = sec === 'drop2_club';
+      const isTension = sec === 'djrum_tension';
+
+      // 1. Tactile 4:3 polymetric tuned hand-drum / tom gallop (3-step cycle wrapping across barlines!)
+      const tomScale = [45, 48, 50, 52, 55, 57, 46, 53].map(m => m + KEY_OFF); // A2, C3, D3, E3, G3, A3, Bb2, F3
+      const globalStart = bar * 16;
+      const tomDensity = isTension ? 1 : (isPeak || isDrop2 || sec === 'hookA' ? 2 : 1);
+      for (let s = 0; s < 16; s++) {
+        if (cutLastBeat && s >= 12) break;
+        const gStep = globalStart + s;
+        const isPoly3 = (gStep % 3 === 0);
+        const isSubHit = tomDensity >= 2 && (gStep % 6 === 2 || gStep % 6 === 5);
+        if (isPoly3 || isSubHit) {
+          const idx = (Math.floor(gStep / 3) + (isSubHit ? 3 : 0)) % tomScale.length;
+          const tv = (isPoly3 ? 0.92 : 0.56) * (isFilterRise ? 0.78 : isTension ? 0.85 : energyScale);
+          add(ev.tunedTom, {
+            t: T(bar, s, false), m: tomScale[idx], v: tv,
+            pan: (((gStep % 5) - 2) * 0.24), tight: isSubHit,
+          });
+        }
+      }
+      // Accelerating quintuplet/triplet tom burst at bar ends
+      if (!cutLastBeat && (odd || isDrop2 || isFilterRise)) {
+        const burstN = isFilterRise ? 6 : 4;
+        for (let k = 0; k < burstN; k++) {
+          const st = 16 - burstN * 0.65 + k * 0.65;
+          add(ev.tunedTom, {
+            t: T(bar, st, false), m: tomScale[(k + bar) % 6] + (k >= 3 ? 2 : 0),
+            v: (0.65 + 0.1 * k) * energyScale, pan: (k % 2 ? 0.38 : -0.38), tight: true,
+          });
+        }
+      }
+
+      // 2. Kick + Chopped Ricochet Snare / Breakbeat backbone
+      if (!isTension) {
+        const kPat = isPeak
+          ? [[0, 1.0], [2.5, 0.72], [6, 0.80], [10, 0.98], [13.5, 0.74]]
+          : isDrop2
+            ? [[0, 1.0], [3, 0.78], [7, 0.74], [10, 0.98], [14, 0.80]]
+            : (odd ? [[0, 1.0], [3, 0.70], [10, 0.96], [14, 0.76]] : [[0, 1.0], [6, 0.76], [10, 0.96]]);
+        for (const [s, v] of kPat) {
+          if (cutLastBeat && s >= 12) continue;
+          add(ev.kick, { t: T(bar, s, false), v: v * (isFilterRise ? 0.70 : energyScale), pitch: isPeak ? -1 : 0 });
+        }
+        const sPat = (isDrop2 || isPeak || sec === 'hookA')
+          ? (odd ? [[4, 1.0, 0], [10, 0.76, 2], [12, 0.96, 0], [15, 0.78, 3]] : [[4, 1.0, 0], [11, 0.84, 1], [14, 0.90, -1]])
+          : [[4, 0.96, 0], [12, 0.94, 0]];
+        for (const [s, v, p] of sPat) {
+          if (cutLastBeat && s >= 12) continue;
+          add(ev.snare, { t: T(bar, s, false), v: v * (isFilterRise ? 0.65 : energyScale), pitch: p, tight: s !== 4 && s !== 12 });
+        }
+        // Crisp jungle ghost break & airy club hats
+        for (const [s, v] of [[2, 0.30], [7, 0.38], [9, 0.34], [13.5, 0.32]]) {
+          if (cutLastBeat && s >= 12) continue;
+          add(ev.snare, { t: T(bar, s, false), v: v * energyScale, pitch: 2, ghost: true, tight: true });
+        }
+        for (let s = 0; s < 16; s++) {
+          if (cutLastBeat && s >= 12) break;
+          const isOff8 = (s === 2 || s === 6 || s === 10 || s === 14);
+          add(ev.clubHat, {
+            t: T(bar, s, false), v: (isOff8 ? 0.86 : s % 2 ? 0.46 : 0.24) * (isFilterRise ? 0.70 : energyScale),
+            open: isOff8 && !isFilterRise, chokeSec: isOff8 ? 1.7 * STEP : 0.8 * STEP,
+          });
+        }
+      } else {
+        // djrum_tension (Bars 8-9 in Pure DjRUM): sparse occult tribal percussion + stereo ricochets
+        add(ev.kick, { t: T(bar, 0, false), v: 0.75, pitch: -2 });
+        add(ev.rim, { t: T(bar, 6, false), v: 0.65 });
+        add(ev.rim, { t: T(bar, 11, false), v: 0.72 });
+      }
+
+      // 3. Stereo-darting wooden/metallic ricochet clicks (laser deflections!)
+      const ricSteps = (isDrop2 || isPeak || isTension)
+        ? [[1.5, 76, -0.78], [5, 81, 0.74], [8.5, 79, -0.68], [11.5, 84, 0.82], [14.5, 77, -0.72]]
+        : [[2.5, 76, -0.65], [9.5, 81, 0.68], [14.5, 74, -0.62]];
+      for (const [s, m, pan] of ricSteps) {
+        if (cutLastBeat && s >= 12) continue;
+        add(ev.ricochetClick, { t: T(bar, s, false), m: m + KEY_OFF, v: (isPureDjrum ? 0.86 : 0.68) * energyScale, pan });
+      }
+
+      // 4. Slingshot laser-whip risers & glitch bursts on key trailer transitions!
+      if (isFilterRise) {
+        add(ev.slingshotWhip, { t: T(bar, 4, false), dur: 12 * STEP, v: 0.90, fStart: 140, fEnd: 2200 });
+        emitGlitchBurst(bar, 12.5, 7, 0.5, 1, 0.82);
+      } else if (sec === 'drop1_lift') {
+        add(ev.slingshotWhip, { t: T(bar, 0, false), dur: 8 * STEP, v: 0.92, fStart: 180, fEnd: 2600 });
+        add(ev.impact, { t: T(bar, 8, false), v: 0.90 });
+        emitGlitchBurst(bar, 8.5, 6, 0.5, 2, 0.82);
+      } else if ((isDrop2 && odd) || (isTension && odd)) {
+        add(ev.slingshotWhip, { t: T(bar, 6, false), dur: 10 * STEP, v: 0.95, fStart: 150, fEnd: 2800 });
+      } else if (fill && !cutLastBeat) {
+        emitGlitchBurst(bar, 13.0, 6, 0.5, 1, 0.88);
+      }
+
+      // 5. Bassline (rubbery bubbling bass in Pure DjRUM, gliding mono 808 sub in Hybrid)
+      if (!isFilterRise && !isTension) {
+        const b4 = bar % 4;
+        const bassPat = isDrop2 || isPeak
+          ? (odd ? [[0, 2.5, 0, true], [3, 2.5, 1, false], [6, 3.0, 7, false], [10, 3.5, 0, true], [13.5, 2.5, 12, false]]
+                 : [[0, 3.0, 0, true], [3, 3.0, 3, false], [7, 2.5, 1, false], [10, 4.0, 0, true], [14, 2.0, 7, false]])
+          : (b4 === 3
+              ? [[0, 3.5, 0, true], [4, 3.0, 1, false], [8, 4.0, 7, false], [12, 4.0, 3, false]]
+              : [[0, 4.0, 0, true], [4, 3.0, 0, false], [7, 3.0, 3, false], [10, 6.0, 0, true]]);
+        scheduleBass(bar, ch, bassPat, cutLastBeat, energyScale);
+      } else if (isFilterRise) {
+        scheduleBass(bar, ch, [[0, 6, 0, false], [8, 4, 1, false]], false, 0.55);
+      }
+      return;
+    }
+
+    if (kit === 'future_ukg') {
+      // Villager-inspired straight-pocket 138-144 BPM UK club / future-garage percussion:
+      // punchy syncopated 2-step kick, crisp dry clap-snare on 2 & 4, offbeat-8th airy club hats,
+      // woody rim ghosts, and 32nd-note micro-chopped glitch fills.
+      const isDrop2 = sec === 'drop2_club';
+      const isPeak = sec === 'climaxA' || sec === 'climaxB' || sec === 'climax';
+      const isFilterRise = sec === 'filter_rise';
+      const kPat = isDrop2
+        ? (odd ? [[0, 1.0], [6, 0.80], [10, 0.96], [13.5, 0.64]] : [[0, 1.0], [3, 0.72], [10, 0.96], [14, 0.72]])
+        : (odd ? [[0, 1.0], [3, 0.68], [10, 0.95], [14, 0.78]] : [[0, 1.0], [7, 0.74], [10, 0.96]]);
+      for (const [s, v] of kPat) {
+        if (cutLastBeat && s >= 12) continue;
+        add(ev.kick, { t: T(bar, s), v: v * (isFilterRise ? 0.72 : energyScale), pitch: 0 });
+      }
+      add(ev.snare, { t: T(bar, 4), v: (isFilterRise ? 0.65 : 0.98) * energyScale, pitch: 0 });
+      if (!cutLastBeat && !isFilterRise) {
+        add(ev.snare, { t: T(bar, 12), v: 1.0 * energyScale, pitch: 0 });
+      } else if (isFilterRise) {
+        add(ev.snare, { t: T(bar, 12), v: 0.72, pitch: 1, tight: true });
+      }
+      // Crisp syncopated woody rims & perc ghost clacks
+      const rims = isDrop2
+        ? [[2, 0.56], [5, 0.42], [7, 0.68], [9, 0.52], [11, 0.46], [15, 0.72]]
+        : (odd ? [[2, 0.46], [6, 0.52], [9, 0.58], [13, 0.44], [15, 0.66]]
+               : [[3, 0.50], [7, 0.58], [9, 0.46], [11, 0.42], [15, 0.56]]);
+      for (const [s, v] of rims) {
+        if (cutLastBeat && s >= 12) continue;
+        add(ev.rim, { t: T(bar, s), v: v * energyScale });
+      }
+      // Signature crisp offbeat-8th club hi-hats (steps 2, 6, 10, 14) + pickup ghosts (1, 9)
+      for (let s = 0; s < 16; s++) {
+        if (cutLastBeat && s >= 12) break;
+        const isOff8 = (s === 2 || s === 6 || s === 10 || s === 14);
+        const isPickup = (s === 1 || s === 9 || (isPeak && (s === 5 || s === 13)));
+        const hv = isOff8 ? (s === 10 ? 0.96 : 0.86)
+                 : isPickup ? (s === 9 ? 0.62 : 0.48)
+                 : (s % 4 === 0 ? 0.24 : 0.34);
+        add(ev.clubHat, {
+          t: T(bar, s),
+          v: hv * (isFilterRise ? 0.75 : energyScale),
+          open: isOff8 && (!isFilterRise || s >= 10),
+          chokeSec: isOff8 ? (1.85 * STEP) : (0.85 * STEP),
+        });
+      }
+      if (isPeak && !cutLastBeat) {
+        for (let s = 1; s < 16; s += 2) add(ev.perc, { t: T(bar, s), kind: 'tamb', v: 0.30 * energyScale });
+      }
+      // Micro-chopped glitch turnaround bursts instead of soft drum rolls
+      if (isFilterRise) {
+        emitGlitchBurst(bar, 12.5, 7, 0.5, 1, 0.78);
+      } else if (fill && !cutLastBeat) {
+        emitGlitchBurst(bar, 13.0, 6, 0.5, 0, 0.86);
+      } else if (sec === 'drop1_lift') {
+        // Precise hit & glitch stutter at bar 4 step 8 (7.50s -> Rainbow Lattice hard cut at 7.67s!)
+        emitGlitchBurst(bar, 6.0, 4, 0.5, 0, 0.74);
+        add(ev.impact, { t: T(bar, 8, false), v: 0.82 });
+      }
+      // Rolling gliding mono sub-bass locked to the chord progression
+      if (!isFilterRise) {
+        const b4 = bar % 4;
+        const pcRoot = ((ch.root % 12) + 12) % 12;
+        const chordSemis = ch.pad.map(m => ((m % 12) - pcRoot + 12) % 12).filter(s => s > 0);
+        const semi3 = chordSemis.find(s => s === 3 || s === 4) ?? 3;
+        const semi5 = chordSemis.find(s => s === 6 || s === 7) ?? 7;
+        const subPat = isDrop2
+          ? (odd ? [[0, 2.5, 0, true], [3, 2.5, 12, false], [6, 3.5, semi5, false], [10, 3.5, 0, true], [13.5, 2.5, semi3, false]]
+                 : [[0, 3.0, 0, true], [3, 3.0, 0, false], [7, 2.5, semi5, false], [10, 4.0, 0, true], [14, 2.0, -2, false]])
+          : (b4 === 3
+              ? [[0, 3.5, 0, true], [3.5, 2.5, 0, false], [6, 4.0, semi5, false], [10, 3.0, 12, true], [13, 3.0, semi3, false]]
+              : (odd ? [[0, 3.0, 0, true], [3, 3.5, 0, false], [6.5, 3.5, semi5, false], [10, 4.0, 0, true], [14, 2.0, semi3, false]]
+                     : [[0, 4.0, 0, true], [4, 3.0, 0, false], [7, 3.0, semi3, false], [10, 6.0, 0, true]]));
+        scheduleBass(bar, ch, subPat, cutLastBeat, energyScale);
+      } else {
+        // Rising sub pulse under filter_rise
+        scheduleBass(bar, ch, [[0, 6, 0, false], [8, 4, 0, false]], false, 0.52);
+      }
       return;
     }
 
@@ -711,13 +1116,139 @@ export function renderLoop(rawCfg) {
     const inSlot = bar % CHORD_BARS;
     const odd = bar % 2 === 1;
     const energy = barEnergy[bar];
-    const full = sec === 'verse' || sec === 'fullA' || sec === 'fullB' || sec === 'climax' || sec === 'halftime';
+    const full = [
+      'verse', 'fullA', 'fullB', 'climax', 'halftime',
+      'filter_rise', 'drop1_raw', 'drop1_lift', 'hookA', 'drop2_club', 'climaxA', 'climaxB', 'djrum_tension',
+      'lg_rollA', 'lg_rollB', 'lg_pocket', 'lg_drive', 'lg_climaxA', 'lg_climaxB', 'lg_ritual',
+    ].includes(sec);
     const rBar = rngFor('bar', bar);
 
-    const isPhraseFill = (bar % 8 === 7) || intoBreakSet.has(bar) || bar === BARS - 1;
-    const cutLastBeat = intoBreakSet.has(bar) || nextSec === 'outro';
+    const isPromo = FORM === 'promo_kinetic' || FORM === 'promo_hybrid' || FORM === 'promo_djrum' || FORM === 'promo_lategame_djrum';
+    const isPhraseFill = (bar % 8 === 7) || intoBreakSet.has(bar) || (bar === BARS - 1 && !isPromo)
+      || (isPromo && (bar === 7 || bar === 11 || bar === 15));
+    const cutLastBeat = (intoBreakSet.has(bar) && sec !== 'hookA' && sec !== 'climaxB' && sec !== 'ritual_build' && sec !== 'djrum_tension' && sec !== 'lg_ritual') || nextSec === 'outro';
 
-    if (full) {
+    if (sec === 'void_intro') {
+      // Bar 0 (0.00-1.67s): Abyssal low-passed cathedral sub-drone (matches Title & Portal collapse)
+      add(ev.voidDrone, { t: T(bar, 0, false), dur: 2.0 * BAR, root: ch.root, notes: ch.pad, v: 0.92 });
+      add(ev.revCym, { tEnd: T(bar + 2, 0, false), dur: 1.55, v: 0.72 });
+    } else if (sec === 'stasis_vacuum') {
+      // Bars 8-9 (13.33-16.67s): THE STASIS FREEZE (Dark Bastion/Warden Focus!)
+      const isVacStart = bar === 0 || sections[bar - 1] !== 'stasis_vacuum';
+      if (isVacStart) {
+        add(ev.impact, { t: T(bar, 0, false), v: 0.92 });
+        add(ev.voidDrone, { t: T(bar, 0, false), dur: 2.0 * BAR, root: ch.root, notes: ch.pad, v: 0.62 });
+      } else {
+        // Bar 9 beats 3-4: crisp filtered stutter & reverse breath (+ slingshot whip in hybrid!) into Drop 2!
+        if (FORM === 'promo_hybrid') add(ev.slingshotWhip, { t: T(bar, 6, false), dur: 10 * STEP, v: 0.90, fStart: 150, fEnd: 2400 });
+        emitGlitchBurst(bar, 11.0, 5, 0.5, 2, 0.68);
+        add(ev.snare, { t: T(bar, 14, false), v: 0.74, pitch: 2, tight: true });
+        add(ev.snare, { t: T(bar, 15, false), v: 0.92, pitch: 3, tight: true });
+        add(ev.revCym, { tEnd: T(bar + 1, 0, false), dur: 1.1, v: 0.85 });
+      }
+    } else if (sec === 'ritual_build') {
+      // Bars 16-17 (26.67-30.00s): THE FINAL RITUAL (Containment Lock -> 5-Point Star Shatter at 30.00s!)
+      const isFirstRit = bar === 0 || sections[bar - 1] !== 'ritual_build';
+      const isDjrumStyle = FORM === 'promo_hybrid' || FORM === 'promo_djrum';
+      if (isFirstRit) {
+        // Bar 16 (26.67-28.33s): Tense half-time ritual containment lock (ceremonial stomp in DjRUM modes!)
+        add(ev.impact, { t: T(bar, 0, false), v: 0.82 });
+        add(ev.kick, { t: T(bar, 0), v: 0.88, pitch: -1 });
+        add(ev.kick, { t: T(bar, 10), v: 0.74, pitch: -1 });
+        add(ev.rim, { t: T(bar, 8), v: 0.66 });
+        if (isDjrumStyle) {
+          for (const [st, m] of [[0, 45], [3, 46], [6, 52], [9, 53], [12, 57], [15, 58]]) {
+            add(ev.tunedTom, { t: T(bar, st, false), m: m + KEY_OFF, v: 0.82, pan: (st % 2 ? 0.28 : -0.28), tight: false });
+          }
+          add(ev.phrygianWall, { t: T(bar, 0, false), dur: 2.0 * BAR, notes: [45, 57, 58, 60, 64, 65].map(m => m + KEY_OFF), v: 0.95, att: 0.4, rel: 1.1 });
+        }
+        add(ev.glidingSub, { t: T(bar, 0), dur: 16 * STEP, m: 33 + KEY_OFF, glideFrom: lastGlideMidi, v: 0.74, boom: true });
+        lastGlideMidi = 33 + KEY_OFF;
+        for (let s = 0; s < 16; s += 2) add(ev.clubHat, { t: T(bar, s), v: s % 4 === 2 ? 0.42 : 0.18, open: false, chokeSec: 1.0 * STEP });
+      } else {
+        // Bar 17 (28.33-30.00s): 5-point pentagram star climb + accelerating glitch/snare riser straight into 30.00s!
+        add(ev.glidingSub, { t: T(bar, 0), dur: 15.2 * STEP, m: 33 + KEY_OFF, glideFrom: 33 + KEY_OFF, v: 1.0, boom: false });
+        add(ev.riser, { t: T(bar, 0, false), dur: BAR, v: 0.98 });
+        add(ev.revCym, { tEnd: T(bar + 1, 0, false), dur: 1.4, v: 0.96 });
+        if (isDjrumStyle) {
+          add(ev.slingshotWhip, { t: T(bar, 2, false), dur: 14 * STEP, v: 1.0, fStart: 130, fEnd: 3200 });
+          add(ev.cymbalWash, { t: T(bar, 0, false), dur: BAR, v: 0.95 });
+          // Accelerating 5-star tuned-tom climb
+          const tClimb = [45, 48, 50, 52, 57, 60, 62, 64];
+          for (let k = 0; k < 12; k++) {
+            add(ev.tunedTom, { t: T(bar, k * 1.25, false), m: tClimb[Math.min(tClimb.length - 1, Math.floor(k * 0.7))] + KEY_OFF, v: 0.72 + 0.025 * k, pan: (k % 2 ? 0.35 : -0.35), tight: true });
+          }
+        }
+        if (FORM !== 'promo_djrum') {
+          // 5 ascending star slashes on A minor pentatonic (A4, C5, D5, E5, A5)
+          const starSteps = [[0, 69, 'oh', 'ah'], [3, 72, 'oh', 'ah'], [6, 74, 'ah', 'oh'], [9, 76, 'oh', 'ah'], [12, 81, 'ah', 'oo']];
+          for (const [st, m, v1, v2] of starSteps) {
+            add(ev.vocalChop, {
+              t: T(bar, st, false), dur: 2.8 * STEP, m: m + KEY_OFF,
+              v: 0.82 + 0.04 * (st / 3), vStart: v1, vEnd: v2, scoop: 0.6,
+              gateCut: false, pan: ((st % 2) ? 0.22 : -0.22), shimmer: st >= 9, wetBoost: st >= 12,
+            });
+          }
+        }
+        // Accelerating snare + glitch ratchet into 30.00s
+        for (const [s, v, p] of [[0, 0.55, 0], [4, 0.68, 1], [8, 0.78, 2], [10, 0.84, 2], [12, 0.90, 3], [13, 0.94, 4], [14, 0.98, 5], [14.5, 1.0, 6], [15, 1.0, 7]]) {
+          add(ev.snare, { t: T(bar, s, false), v, pitch: p, tight: true });
+        }
+        emitGlitchBurst(bar, 12.0, 8, 0.5, 3, 0.86);
+      }
+    } else if (sec === 'halo_outro') {
+      // Bars 18-21 (30.00-36.57s): SHATTER IMPACT -> WIDE-STEREO CATHEDRAL HALO (clears by 33.8s for Victory Chimes!)
+      const isHaloStart = bar === 0 || sections[bar - 1] !== 'halo_outro';
+      if (isHaloStart) {
+        add(ev.impact, { t: T(bar, 0, false), v: 1.0 });
+        add(ev.crash, { t: T(bar, 0, false), v: 0.76 });
+        add(ev.voidDrone, { t: T(bar, 0, false), dur: 2.1 * BAR, root: 33 + KEY_OFF, notes: [57 + KEY_OFF, 60 + KEY_OFF, 64 + KEY_OFF, 71 + KEY_OFF], v: 0.58 });
+        if (FORM === 'promo_lategame_djrum') {
+          // Single resonant late-game Vespers choir chord + high A5 dark bell decaying into Sanctus Victory Chimes!
+          add(ev.bell, { t: T(bar, 0, false), m: 81 + KEY_OFF, v: 0.62, pan: 0 });
+          add(ev.blip, { t: T(bar, 0.5, false), dur: 1.2, m: 76 + KEY_OFF, v: 0.54, pan: 0 });
+        } else if (FORM !== 'promo_djrum') {
+          add(ev.vocalChop, {
+            t: T(bar, 0.5, false), dur: 1.15, m: 76 + KEY_OFF,
+            v: 0.72, vStart: 'ah', vEnd: 'oo', scoop: 0.7, gateCut: false, pan: 0, shimmer: true, wetBoost: true,
+          });
+        }
+      }
+    } else if (full) {
+      // Extra late-game Superdemon ritual / climax layers when running promo_lategame_djrum
+      if (FORM === 'promo_lategame_djrum') {
+        if (sec === 'lg_climaxA' || sec === 'lg_climaxB') {
+          if (bar === 12 || bar === 14) {
+            add(ev.phrygianWall, {
+              t: T(bar, 0, false), dur: 2.0 * BAR,
+              notes: [45, 57, 58, 60, 64, 65].map(m => m + KEY_OFF),
+              v: sec === 'lg_climaxB' ? 1.0 : 0.85, att: 0.5, rel: 1.2,
+            });
+          }
+          if (sec === 'lg_climaxB') add(ev.cymbalWash, { t: T(bar, 0, false), dur: BAR, v: 0.90 });
+        } else if (sec === 'lg_ritual') {
+          const isRitBar2 = bar > 0 && sections[bar - 1] === 'lg_ritual';
+          if (!isRitBar2) {
+            add(ev.phrygianWall, {
+              t: T(bar, 0, false), dur: 2.0 * BAR,
+              notes: [45, 57, 58, 60, 64, 65].map(m => m + KEY_OFF), v: 0.96, att: 0.35, rel: 1.0,
+            });
+          } else {
+            // Bar 17 (28.33-30.00s): 5-point pentagram star climb in late-game Sung Vesper blips + FM bells + snare/cymbal surge!
+            add(ev.riser, { t: T(bar, 0, false), dur: BAR, v: 0.95 });
+            add(ev.revCym, { tEnd: T(bar + 1, 0, false), dur: 1.35, v: 0.95 });
+            add(ev.cymbalWash, { t: T(bar, 0, false), dur: BAR, v: 0.96 });
+            const starDeg = [[0, 69], [3, 72], [6, 74], [9, 76], [12, 81]];
+            for (const [st, m] of starDeg) {
+              add(ev.blip, { t: T(bar, st, false), dur: 0.55, m: m + KEY_OFF, v: 0.72, pan: (st % 2 ? 0.24 : -0.24) });
+              add(ev.bell, { t: T(bar, st, false), m: m + KEY_OFF, v: 0.62, pan: (st % 2 ? -0.26 : 0.26) });
+            }
+            for (const [s, v, p] of [[8, 0.72, 1], [10, 0.80, 2], [12, 0.88, 3], [13, 0.92, 4], [14, 0.96, 5], [14.5, 0.98, 6], [15, 1.0, 7]]) {
+              add(ev.snare, { t: T(bar, s, false), v, pitch: p, tight: true });
+            }
+          }
+        }
+      }
       const drumScale = sec === 'verse' ? 0.68 + 0.14 * energy : 0.78 + 0.25 * energy;
       scheduleDrums(bar, sec, ch, rBar, cutLastBeat, isPhraseFill, drumScale);
       // Hand percussion layer (bongos / congas / tambourine), held back in pocket verse
@@ -787,18 +1318,39 @@ export function renderLoop(rawCfg) {
 
     // Pads, Rhodes & Choir (smooth common-tone voice leading, clean Rhodes space without saw clash)
     const secStart = bar === 0 || sections[bar - 1] !== sec;
-    if (inSlot === 0 || secStart) {
+    const suppressPad = sec === 'void_intro' || sec === 'filter_rise' || sec === 'halo_outro'
+      || (sec === 'drop1_raw' && bar % 2 === 0)
+      || (sec === 'lg_rollA' && bar < 4);
+    if (!suppressPad && (inSlot === 0 || secStart)) {
       let durBars = 1;
       while (bar + durBars < BARS && ((bar + durBars) % CHORD_BARS !== 0) && sections[bar + durBars] === sec) durBars++;
-      const att = (sec === 'break' || sec === 'outro') ? 1.45 : (CHORD_BARS === 2 ? 0.55 : 0.95);
-      const rawPadNotes = (sec === 'drift' || sec === 'break' || sec === 'halftime' || sec === 'outro')
+      const att = (sec === 'break' || sec === 'outro' || sec === 'stasis_vacuum') ? 0.85 : (CHORD_BARS === 1 ? 0.14 : CHORD_BARS === 2 ? 0.55 : 0.95);
+      const rawPadNotes = (sec === 'drift' || sec === 'break' || sec === 'halftime' || sec === 'outro' || sec === 'stasis_vacuum' || sec === 'climaxA' || sec === 'climaxB')
         ? ch.pad
         : ch.pad.slice(0, 4);
       const padNotes = voiceLeadChord(prevPadNotes, rawPadNotes, 52, 75);
       prevPadNotes = padNotes;
 
-      const padVolScale = sec === 'verse' ? 0.78 : sec === 'outro' ? 0.85 : 1.0;
-      const strumSec = (sec === 'drift' || sec === 'break' || sec === 'verse' || sec === 'outro') ? 0.024 : 0.010;
+      const padVolScale = sec === 'verse' ? 0.78
+                        : sec === 'drop1_raw' ? 0.32
+                        : sec === 'drop2_club' ? 0.56
+                        : sec === 'stasis_vacuum' ? 0.92
+                        : sec === 'outro' ? 0.85 : 1.0;
+      const strumSec = (sec === 'drift' || sec === 'break' || sec === 'verse' || sec === 'outro' || sec === 'stasis_vacuum') ? 0.024 : 0.010;
+      // DjRUM occult Phrygian horn/cathedral wall swells across Eclipse (climaxA) & Overload (climaxB)!
+      if (PAD_STYLE === 'phrygian_wall' && (sec === 'climaxA' || sec === 'climaxB' || sec === 'djrum_tension')) {
+        if (secStart || bar % 2 === 0) {
+          add(ev.phrygianWall, {
+            t: T(bar, 0, false), dur: Math.min(2, BARS - bar) * BAR,
+            notes: ch.pad, v: sec === 'djrum_tension' ? 0.62 : sec === 'climaxB' ? 1.05 : 0.92,
+            att: sec === 'djrum_tension' ? 0.9 : 0.55, rel: 1.4,
+          });
+        }
+        if (sec === 'climaxB') {
+          // DjRUM +10.5 dB white-hot cymbal wash rupture on Overload!
+          add(ev.cymbalWash, { t: T(bar, 0, false), dur: BAR, v: 0.92 });
+        }
+      }
       padNotes.forEach((m, k) => {
         if (PAD_STYLE === 'rhodes_pad') {
           add(ev.rhodes, {
@@ -807,19 +1359,23 @@ export function renderLoop(rawCfg) {
           });
         }
         // When Rhodes leads the harmony, tuck pad softly behind in atmospheric peaks rather than masking tines with raw saws
-        if (PAD_STYLE !== 'rhodes_pad' || sec === 'break' || sec === 'drift' || sec === 'climax') {
+        if ((PAD_STYLE !== 'rhodes_pad' && PAD_STYLE !== 'phrygian_wall') || sec === 'break' || sec === 'drift' || sec === 'climax' || sec === 'stasis_vacuum' || (PAD_STYLE === 'phrygian_wall' && FORM === 'promo_hybrid' && sec === 'hookA')) {
           add(ev.pad, {
             t: T(bar, 0, false), dur: durBars * BAR, m, att,
-            rel: Math.min(2.6, durBars * BAR * 0.45),
+            rel: Math.min(2.2, durBars * BAR * 0.45),
             v: PAD_STYLE === 'rhodes_pad' ? 0.52 * padVolScale : padVolScale,
           });
         }
       });
-      const choirMult = sec === 'verse' ? 0.0 : sec === 'fullA' ? 0.42 : (sec === 'break' || sec === 'drift' || sec === 'outro') ? 0.72 : 0.58 + 0.30 * energy;
-      const choirEnv = choirMult * (0.68 + 0.32 * AIR);
+      const choirMult = (LEAD_STYLE === 'vocal_chops' && sec !== 'stasis_vacuum' && sec !== 'halo_outro') ? 0.0
+                      : (sec === 'verse' || sec === 'drop1_raw' || sec === 'drop2_club' || sec === 'ritual_build') ? 0.0
+                      : (sec === 'fullA' || sec === 'hookA') ? 0.34
+                      : (sec === 'break' || sec === 'drift' || sec === 'outro' || sec === 'stasis_vacuum') ? 0.48
+                      : 0.54 + 0.28 * energy;
+      const choirEnv = choirMult * (0.68 + 0.32 * AIR) * (PAD_STYLE === 'velvet_poly' ? 0.50 : 1.0);
       if (choirEnv > 0.08) {
         for (const m of padNotes.slice(-2)) {
-          add(ev.choir, { t: T(bar, 0, false), dur: durBars * BAR, m: m + 12, v: choirEnv, att: Math.min(1.5, durBars * 0.4), rel: 2.4 });
+          add(ev.choir, { t: T(bar, 0, false), dur: durBars * BAR, m: m + 12, v: choirEnv, att: Math.min(1.2, durBars * 0.35), rel: 1.8 });
         }
       }
     }
@@ -915,6 +1471,82 @@ export function renderLoop(rawCfg) {
         if (cutLastBeat && step >= 12) continue;
         add(ev.blip, { t: Math.max(0, T(bar, step) + (humanSec ?? 0)), dur: Math.min(0.45, durSteps * STEP * 0.9), m, v: vel * 0.62, pan: ((m % 3) - 1) * 0.28 });
       }
+    } else if (LEAD_STYLE === 'ricochet_occult') {
+      // Pure DjRUM vocal-less lead layer: leaves mid hollow for game SFX, fires sparse haunted choir blips & extra ricochet pings
+      if (sec === 'djrum_tension' || sec === 'hookA' || sec === 'climaxA' || sec === 'climaxB') {
+        if (bar % 2 === 0 && !cutLastBeat) {
+          add(ev.blip, { t: T(bar, 10, false), dur: 0.34, m: ch.pad[2] + 12, v: 0.42, pan: -0.45 });
+        }
+      }
+    } else if (LEAD_STYLE === 'vocal_chops') {
+      // Original soulful chopped vocal-formant hook (spacious, emotive, rhythmic R&B slices + warm velvet chord punches)
+      const kOff = KEY_OFF;
+      if (sec === 'void_intro' || sec === 'filter_rise' || sec === 'halo_outro' || sec === 'ritual_build') {
+        // Handled explicitly in section blocks above
+      } else if (sec === 'drop1_raw') {
+        if (bar % 2 === 1) {
+          add(ev.vocalChop, { t: T(bar, 10), dur: 2.4 * STEP, m: 72 + kOff, v: 0.60, vStart: 'oh', vEnd: 'ah', scoop: 0.5, gateCut: true, pan: 0.18, shimmer: false, wetBoost: false });
+        }
+      } else if (sec === 'drop1_lift') {
+        const liftChops = [
+          [0, 1.8, 69, 'oh', 'ah', 0.0, true, -0.16, false],
+          [3, 1.8, 72, 'ah', 'oh', 0.4, true, 0.18, false],
+          [8, 4.4, 76, 'oh', 'ah', 0.8, false, 0.0, true],
+        ];
+        for (const [st, d, m, v1, v2, sc, gc, pan, sh] of liftChops) {
+          add(ev.vocalChop, { t: T(bar, st), dur: d * STEP, m: m + kOff, v: 0.88, vStart: v1, vEnd: v2, scoop: sc, gateCut: gc, pan, shimmer: sh, wetBoost: false });
+        }
+      } else if (sec === 'stasis_vacuum') {
+        // Solitary suspended echoing vocal sigh ("time moves slow" weightless stasis freeze -> drenched in wide halo!)
+        if (bar % 2 === 0) {
+          add(ev.vocalChop, { t: T(bar, 1.0, false), dur: 5.0 * STEP, m: 76 + kOff, v: 0.86, vStart: 'oh', vEnd: 'ah', scoop: 0.7, gateCut: false, pan: -0.24, shimmer: true, wetBoost: true });
+          add(ev.vocalChop, { t: T(bar, 9.0, false), dur: 4.5 * STEP, m: 72 + kOff, v: 0.72, vStart: 'ah', vEnd: 'oo', scoop: -0.5, gateCut: false, pan: 0.28, shimmer: true, wetBoost: true });
+        } else {
+          add(ev.vocalChop, { t: T(bar, 2.0, false), dur: 4.2 * STEP, m: 71 + kOff, v: 0.66, vStart: 'oh', vEnd: 'oo', scoop: 0.4, gateCut: false, pan: 0.0, shimmer: false, wetBoost: true });
+        }
+      } else if (sec === 'drop2_club') {
+        // Darker, stripped hypnotic club percussive vocal-formant slices (sparse, tight, rhythmic pocket!)
+        const clubPat = odd
+          ? [[0, 1.5, 69, 'oh', 'ah', -0.18], [6, 1.6, 72, 'ah', 'oo', 0.20], [10, 2.5, 76, 'oh', 'ah', -0.12]]
+          : [[0, 1.6, 69, 'ah', 'oh', -0.16], [7, 1.5, 74, 'oh', 'ah', 0.18], [10, 2.2, 72, 'ah', 'oo', 0.16]];
+        for (const [st, d, m, v1, v2, pan] of clubPat) {
+          if (cutLastBeat && st >= 12) continue;
+          add(ev.vocalChop, { t: T(bar, st), dur: d * STEP, m: m + kOff, v: 0.84, vStart: v1, vEnd: v2, scoop: 0.3, gateCut: true, pan, shimmer: st === 10, wetBoost: false });
+        }
+      } else {
+        // Full Euphoric / Bittersweet 4-Bar Vocal-Chop Hook: iconic, spacious, deeply catchy (3-4 phrases per bar, breathing space!)
+        const isHigh = sec === 'climaxA' || sec === 'climaxB' || sec === 'climax' || sec === 'fullB';
+        const lift = sec === 'climaxB' ? 1 : 0;
+        // Soft warm electric-piano top chord pulse on step 0 & step 10 gives soulful club surge underneath the vocal chops
+        if (!cutLastBeat) {
+          for (const [cs, cl, cv] of [[0, 3.2, 0.38], [10, 2.6, 0.32]]) {
+            ch.pad.slice(0, 4).forEach((m, k) => {
+              add(ev.rhodes, { t: T(bar, cs + k * 0.03), dur: cl * STEP, m: m + 12, v: cv * (isHigh ? 1.15 : 0.92), pan: (k - 1.5) * 0.24 });
+            });
+          }
+        }
+        const hookBars = [
+          // Bar 0 (Am9): Syncopated 2-chop pickup -> soaring yearning E5 hold -> space!
+          [[0, 1.8, 69, 'oh', 'ah', 0.0, true, -0.14], [3, 1.8, 72, 'ah', 'oh', 0.3, true, 0.16], [6, 4.8, 76, 'oh', 'ah', 0.8, false, 0.0], [13.5, 1.8, 74, 'ah', 'oo', 0.0, true, -0.18]],
+          // Bar 1 (Cmaj9): Luminous relative-major climb to high G5!
+          [[0, 3.6, 76, 'ah', 'oh', 0.4, false, 0.12], [6, 1.8, 74, 'oh', 'ah', 0.0, true, -0.18], [8, 4.6, 79, 'oh', 'ah', 0.8, false, 0.04]],
+          // Bar 2 (Fmaj9): Bittersweet yearning descent (G5/A5 -> E5 -> C5)
+          [[0, 2.4, 79 + (lift ? 2 : 0), 'ah', 'oh', 0.4, true, -0.16], [3.5, 2.0, 76, 'oh', 'ah', 0.0, true, 0.18], [7, 4.6, 72, 'oh', 'oo', 0.5, false, 0.0]],
+          // Bar 3 (Dm9 / Em7): Soulful call-and-answer turnaround -> breathes straight back into Am9!
+          [[0, 2.2, 74, 'oh', 'ah', 0.0, true, 0.14], [4, 3.8, 71, 'ah', 'oo', 0.5, false, -0.06], [10.5, 1.8, 72, 'oh', 'ah', 0.0, true, -0.18], [13, 2.2, 74, 'oh', 'ah', 0.4, true, 0.18]],
+        ];
+        const pat = hookBars[b4];
+        const vScale = sec === 'break' ? 0.78 : isHigh ? 0.96 : 0.88;
+        for (const [st, d, m, v1, v2, sc, gc, pan] of pat) {
+          if (cutLastBeat && st >= 12) continue;
+          add(ev.vocalChop, {
+            t: T(bar, st), dur: d * STEP * (sec === 'break' ? 1.2 : 1.0),
+            m: m + kOff, v: vScale * (gc ? 0.88 : 0.98),
+            vStart: v1, vEnd: v2, scoop: sc, gateCut: gc, pan,
+            shimmer: isHigh && (!gc || sec === 'climaxB'), wetBoost: sec === 'break',
+          });
+        }
+      }
     } else if (LEAD_STYLE === 'chime_arp') {
       for (const { step, durSteps, m, vel, liftOct, humanSec } of playPhraseBar) {
         if (cutLastBeat && step >= 12) continue;
@@ -925,19 +1557,49 @@ export function renderLoop(rawCfg) {
         }
       }
     } else {
-      // fm_bell phrase hook
-      for (const { step, m, vel, liftOct, humanSec } of playPhraseBar) {
-        if (cutLastBeat && step >= 12) continue;
-        add(ev.bell, { t: Math.max(0, T(bar, step) + (humanSec ?? 0)), m, v: vel * 0.88, pan: step % 2 ? 0.34 : -0.34 });
-        if ((sec === 'fullB' || sec === 'climax') && liftOct) {
-          add(ev.bell, { t: T(bar, step), m: m + 12, v: vel * 0.32, pan: 0 });
+      // fm_bell phrase hook (for promo_lategame_djrum: dark late-game Vespers blips + cold Overdrive FM bells!)
+      if (FORM === 'promo_lategame_djrum') {
+        if (sec === 'lg_rollB' || sec === 'lg_pocket') {
+          // Haunting hollow Vespers sung blips echoing over the consistent rolling groove
+          const blipNotes = sec === 'lg_pocket'
+            ? [[0, 69], [4, 72], [8, 76], [12, 70]]
+            : (odd ? [[0, 69], [6, 72], [11, 76]] : [[2, 74], [10, 72]]);
+          for (const [st, m] of blipNotes) {
+            if (cutLastBeat && st >= 12) continue;
+            add(ev.blip, { t: T(bar, st, false), dur: 0.42, m: m + KEY_OFF, v: sec === 'lg_pocket' ? 0.68 : 0.56, pan: (st % 4 ? 0.28 : -0.28) });
+          }
+          if (sec === 'lg_rollB' && !odd) {
+            add(ev.bell, { t: T(bar, 0, false), m: 69 + KEY_OFF, v: 0.65, pan: -0.24 });
+          }
+        } else if (sec === 'lg_drive' || sec === 'lg_climaxA' || sec === 'lg_climaxB') {
+          // Cold metallic late-game Warden / Overdrive FM bell motif (A-Bb-C-E-F Phrygian tension!)
+          const bellPat = sec === 'lg_drive'
+            ? (odd ? [[0, 69], [3, 70], [6, 76], [10, 72]] : [[0, 69], [6, 72], [10, 70], [14, 67]])
+            : (odd ? [[0, 69], [3, 76], [6, 77], [10, 76], [13, 72]] : [[0, 69], [3, 70], [6, 76], [10, 81], [14, 77]]);
+          for (const [st, m] of bellPat) {
+            if (cutLastBeat && st >= 12) continue;
+            add(ev.bell, { t: T(bar, st, false), m: m + KEY_OFF, v: (sec === 'lg_climaxB' ? 0.88 : 0.76), pan: (st % 2 ? 0.34 : -0.34) });
+            if (sec === 'lg_climaxB' && st === 0) add(ev.bell, { t: T(bar, st, false), m: m + 12 + KEY_OFF, v: 0.36, pan: 0 });
+          }
+          if (sec === 'lg_climaxA' || sec === 'lg_climaxB') {
+            add(ev.blip, { t: T(bar, 0, false), dur: 0.55, m: (odd ? 76 : 72) + KEY_OFF, v: 0.58, pan: odd ? 0.25 : -0.25 });
+          }
+        }
+      } else {
+        for (const { step, m, vel, liftOct, humanSec } of playPhraseBar) {
+          if (cutLastBeat && step >= 12) continue;
+          add(ev.bell, { t: Math.max(0, T(bar, step) + (humanSec ?? 0)), m, v: vel * 0.88, pan: step % 2 ? 0.34 : -0.34 });
+          if ((sec === 'fullB' || sec === 'climax') && liftOct) {
+            add(ev.bell, { t: T(bar, step), m: m + 12, v: vel * 0.32, pan: 0 });
+          }
         }
       }
     }
 
     // Crystal Chimes (delicate crystalline swells on section changes & 8-bar turns only)
     const chimeLvl = LEAD_STYLE === 'chime_arp' ? Math.max(0.75, CHIMES) : CHIMES;
-    if (chimeLvl > 0.1) {
+    const suppressChime = sec === 'void_intro' || sec === 'filter_rise' || sec === 'drop1_raw' || sec === 'drop2_club' || sec === 'ritual_build' || sec === 'halo_outro';
+    if (!suppressChime && chimeLvl > 0.1) {
       const isBloomBar = (secStart && sec !== 'verse') || (bar % 8 === 0 && chimeLvl >= 0.45) || (sec === 'break' && inSlot === 0);
       if (isBloomBar) {
         const arpNotes = [ch.pad[0] + 12, ch.pad[2] + 12, ch.pad[Math.min(4, ch.pad.length - 1)] + 12];
@@ -956,19 +1618,27 @@ export function renderLoop(rawCfg) {
   }
 
   // Automatic Section Transitions
-  add(ev.crash, { t: T(0, 0, false), v: 0.48 });
-  add(ev.impact, { t: T(0, 0, false), v: 0.85 });
+  const isAnyPromo = FORM === 'promo_kinetic' || FORM === 'promo_hybrid' || FORM === 'promo_djrum' || FORM === 'promo_lategame_djrum';
+  if (!isAnyPromo) {
+    add(ev.crash, { t: T(0, 0, false), v: 0.48 });
+    add(ev.impact, { t: T(0, 0, false), v: 0.85 });
+  }
   for (const b of transitionIntoFull) {
-    add(ev.crash, { t: T(b, 0, false), v: 0.95 });
-    add(ev.revCym, { tEnd: T(b, 0, false), dur: 1.6, v: 0.95 });
+    const isDrop1 = isAnyPromo && (sections[b] === 'drop1_raw' || sections[b] === 'lg_rollA');
+    add(ev.crash, { t: T(b, 0, false), v: isDrop1 ? 0.62 : 0.88 });
+    if (!(isAnyPromo && sections[b - 1] === 'void_intro')) {
+      add(ev.revCym, { tEnd: T(b, 0, false), dur: isDrop1 ? 1.1 : 1.4, v: 0.88 });
+    }
     add(ev.impact, { t: T(b, 0, false), v: 0.95 });
-    if (b >= 2) add(ev.riser, { t: T(b - 2, 0, false), dur: 2 * BAR, v: 0.95 });
+    if (b >= 2 && !isAnyPromo) add(ev.riser, { t: T(b - 2, 0, false), dur: 2 * BAR, v: 0.95 });
   }
   for (const b of transitionIntoBreak) {
-    add(ev.revCym, { tEnd: T(b, 0, false), dur: 1.5, v: 0.7 });
-    add(ev.impact, { t: T(b, 0, false), v: 0.95 });
+    if (sections[b] !== 'halo_outro' && sections[b] !== 'stasis_vacuum') {
+      add(ev.revCym, { tEnd: T(b, 0, false), dur: 1.5, v: 0.7 });
+      add(ev.impact, { t: T(b, 0, false), v: 0.95 });
+    }
   }
-  add(ev.revCym, { tEnd: T(BARS, 0, false), dur: 1.6, v: 0.85 });
+  if (!ONESHOT) add(ev.revCym, { tEnd: T(BARS, 0, false), dur: 1.6, v: 0.85 });
 
   function renderEvents(name, list, bus, fn) {
     for (let p = 0; p < PASSES; p++) {
@@ -983,6 +1653,21 @@ export function renderLoop(rawCfg) {
   function kick(bus, e, rnd) {
     let ph = 0;
     const pMult = Math.pow(2, (e.pitch || 0) / 12);
+    if (KICK_FLAVOR === 'club_punch') {
+      // Modern UK club / future-garage kick: tight chest-punching pitch drop, clean click transient, zero mud
+      const clickBp = new SVF(2600, 1.4);
+      span(e.t, 0.28, (i, t, n, len) => {
+        const f = (46 + 135 * Math.exp(-t / 0.017) + 460 * Math.exp(-t / 0.0018)) * pMult;
+        ph += TAU * f / SR;
+        const env = Math.min(1, t / 0.0008) * Math.exp(-t / 0.125);
+        clickBp.tick(rnd() * 2 - 1);
+        const click = clickBp.bp * Math.exp(-t / 0.0028) * 0.42;
+        const body = Math.tanh(1.95 * Math.sin(ph) * env);
+        const s = (body + click) * e.v * fadeOut(n, len, 30);
+        bus.L[i] += s; bus.R[i] += s;
+      });
+      return;
+    }
     const fFloor = KICK_FLAVOR === 'sub808' ? 38 : KICK_FLAVOR === 'tight' ? 52 : 45;
     const fSweep = KICK_FLAVOR === 'sub808' ? 115 : KICK_FLAVOR === 'tight' ? 165 : (135 + 35 * JUNGLE + 40 * AGGRO);
     const dur = KICK_FLAVOR === 'sub808' ? 0.58 : KICK_FLAVOR === 'tight' ? 0.36 : 0.52;
@@ -999,6 +1684,38 @@ export function renderLoop(rawCfg) {
   }
 
   function snare(bus, e, rnd) {
+    if (SNARE_TONE === 'club_snap') {
+      // Dry, razor-crisp UK club snare + 3-tap handclap flam + sharp upper-mid presence crack (2-5 kHz)
+      const pMult = Math.pow(2, ((e.pitch || 0) * 0.75) / 12);
+      const clapBpL = new SVF(2200 * pMult, 1.15), clapBpR = new SVF(2450 * pMult, 1.15);
+      const snapBpL = new SVF(3900 * pMult, 1.2), snapBpR = new SVF(4100 * pMult, 1.2);
+      const airHpL = new SVF(5600, 0.8), airHpR = new SVF(5600, 0.8);
+      const [gl, gr] = panG(e.pan ?? 0);
+      const v = e.v * (0.95 + 0.05 * rnd());
+      const dur = e.tight ? 0.11 : 0.19;
+      const decBody = e.tight ? 0.028 : 0.044;
+      const decTail = e.tight ? 0.026 : 0.052;
+      let p1 = 0, pRim = 0;
+      span(e.t, dur, (i, t, n, len) => {
+        const f = (215 + 165 * Math.exp(-t / 0.0045)) * pMult;
+        p1 += TAU * f / SR; pRim += TAU * (1620 * pMult) / SR;
+        const body = 0.82 * Math.sin(p1) * Math.exp(-t / decBody) + 0.52 * Math.sin(pRim) * Math.exp(-t / 0.0065);
+        // 3-tap micro-spread clap flam (0ms, 7ms, 14ms) + ultra-crisp 2-5kHz transient crack
+        const flam = 1.15 * Math.exp(-t / 0.004)
+          + (t >= 0.007 ? 0.90 * Math.exp(-(t - 0.007) / 0.005) : 0)
+          + (t >= 0.014 ? 1.05 * Math.exp(-(t - 0.014) / decTail) : 0);
+        const wL = rnd() * 2 - 1, wR = rnd() * 2 - 1;
+        clapBpL.tick(wL); clapBpR.tick(wR);
+        snapBpL.tick(wL); snapBpR.tick(wR);
+        airHpL.tick(wL); airHpR.tick(wR);
+        const cL = (clapBpL.bp * 0.95 + snapBpL.bp * 0.85 + airHpL.hp * 0.42) * flam;
+        const cR = (clapBpR.bp * 0.95 + snapBpR.bp * 0.85 + airHpR.hp * 0.42) * flam;
+        const env = Math.min(1, t / 0.0004) * fadeOut(n, len, 12) * v;
+        bus.L[i] += Math.tanh(1.85 * (body * 0.65 + cL * 0.95)) * env * gl;
+        bus.R[i] += Math.tanh(1.85 * (body * 0.65 + cR * 0.95)) * env * gr;
+      });
+      return;
+    }
     const tonePitch = SNARE_TONE === 'tight_crack' ? 1.8 : SNARE_TONE === 'fat_low' ? -2.2 : 0;
     const pMult = Math.pow(2, ((e.pitch || 0) * 0.65 + tonePitch + JUNGLE * 1.1 + AGGRO * 0.7) / 12);
     const bodyBp = new SVF(1100 * pMult, 0.95);
@@ -1125,6 +1842,184 @@ export function renderLoop(rawCfg) {
     });
   }
 
+  function clubHat(bus, e, rnd) {
+    // Pure crisp airy club hi-hat (zero square-wave metal buzz): clean HF noise + tight transient snap + choke
+    const isOpen = !!e.open;
+    const decay = isOpen ? 0.078 : 0.017;
+    const dur = Math.min(e.chokeSec ?? 0.16, decay * 5.2 + 0.015);
+    const hp = new SVF(isOpen ? 6800 : 7800, 0.85);
+    const bp = new SVF(isOpen ? 10200 : 11400, 1.15);
+    const [gl, gr] = panG(isOpen ? 0.16 : ((rnd() - 0.5) * 0.24));
+    const v = e.v * (0.90 + 0.10 * rnd());
+    let prev = 0;
+    span(e.t, dur, (i, t, n, len) => {
+      const w = rnd() * 2 - 1;
+      const diff = w - 0.45 * prev;
+      prev = w;
+      hp.tick(diff); bp.tick(hp.hp);
+      const env = Math.min(1, t / 0.0005) * Math.exp(-t / decay) * fadeOut(n, len, isOpen ? 10 : 4);
+      const s = (hp.hp * 0.46 + bp.bp * 0.88) * env * v;
+      bus.L[i] += s * gl; bus.R[i] += s * gr;
+    });
+  }
+
+  function glitchTick(bus, e, rnd) {
+    // Micro-chopped 32nd-note granular / percussive stutter slice (Villager turnaround signature)
+    const pMult = Math.pow(2, (e.pitch || 0) / 12);
+    const bp = new SVF((e.kind === 'rim' ? 1950 : 3400) * pMult, 2.2);
+    const hp = new SVF(650, 0.707);
+    const [gl, gr] = panG(e.pan ?? 0);
+    let ph = 0;
+    span(e.t, e.dur, (i, t, n, len) => {
+      const f = (e.kind === 'rim' ? 540 : 920) * pMult * (1 + 0.35 * Math.exp(-t / 0.006));
+      ph += TAU * f / SR;
+      const nz = rnd() * 2 - 1;
+      bp.tick(nz + 0.35 * Math.sin(ph));
+      hp.tick(bp.bp + 0.45 * Math.sin(ph) * Math.exp(-t / 0.012));
+      const env = Math.min(1, t / 0.0008) * Math.exp(-t / (e.dur * 0.48)) * fadeOut(n, len, 3) * e.v;
+      const s = Math.tanh(1.8 * hp.hp) * env;
+      bus.L[i] += s * gl; bus.R[i] += s * gr;
+    });
+  }
+
+  function tunedTom(bus, e, rnd) {
+    // Tactile DjRUM hand-drum / tuned tom (80-600 Hz bevelled circular-membrane physics + wooden cavity comb + palm slap)
+    const f0 = mtof(e.m, DETUNE);
+    const [gl, gr] = panG(e.pan ?? 0);
+    const isWarm = !!e.warm;
+    const dur = e.tight ? 0.13 : isWarm ? 0.21 : 0.24;
+    const dec1 = e.tight ? 0.044 : isWarm ? 0.072 : 0.088;
+    const slapBp = new SVF(isWarm ? 1150 : 1450, 1.5);
+    const warmLp = isWarm ? new SVF(1350, 0.707) : null;
+    const cLen = Math.max(36, Math.round(SR * 0.0031));
+    const comb = new Float32Array(cLen);
+    let ci = 0, p1 = 0, p2 = 0, p3 = 0, cPrev = 0;
+    span(e.t, dur, (i, t, n, len) => {
+      const f = f0 * (1 + (isWarm ? 0.36 : 0.62) * Math.exp(-t / 0.010));
+      p1 += TAU * f / SR;
+      p2 += TAU * (f * 1.594) / SR; // Circular membrane 2nd Bessel mode
+      p3 += TAU * (f * 2.136) / SR;
+      const head = 0.92 * Math.sin(p1) * Math.exp(-t / dec1)
+                 + (isWarm ? 0.24 : 0.32) * Math.sin(p2) * Math.exp(-t / 0.022)
+                 + 0.12 * Math.sin(p3) * Math.exp(-t / 0.010);
+      slapBp.tick((rnd() * 2 - 1) * Math.exp(-t / 0.0035));
+      const cOut = comb[ci];
+      cPrev = 0.55 * cPrev + 0.45 * cOut;
+      comb[ci] = slapBp.bp * 0.58 + head * 0.25 + cPrev * 0.34;
+      if (++ci >= cLen) ci = 0;
+      const raw = head + (isWarm ? 0.34 : 0.48) * slapBp.bp + (isWarm ? 0.22 : 0.32) * cPrev;
+      const shaped = warmLp ? warmLp.tick(raw) : raw;
+      const s = Math.tanh(1.65 * shaped) * Math.min(1, t / 0.0008) * e.v * fadeOut(n, len, 12);
+      bus.L[i] += s * gl; bus.R[i] += s * gr;
+    });
+  }
+
+  function ricochetClick(bus, e, rnd) {
+    // Stereo-darting wooden/metallic laser-deflection ping (DjRUM 0:15-0:34 tactile sparks)
+    const f = mtof(e.m, DETUNE);
+    const [gl, gr] = panG(e.pan ?? 0);
+    const bp = new SVF(Math.min(5500, f * 2.4), 5.0);
+    let p1 = 0, p2 = 0;
+    span(e.t, 0.055, (i, t, n, len) => {
+      const fp = f * (1 + 0.30 * Math.exp(-t / 0.004));
+      p1 += TAU * fp / SR; p2 += TAU * (fp * 2.756) / SR;
+      bp.tick((rnd() * 2 - 1) * Math.exp(-t / 0.005));
+      const s = Math.tanh(1.6 * (0.65 * Math.sin(p1) * Math.exp(-t / 0.018) + 0.42 * Math.sin(p2) * Math.exp(-t / 0.009) + 0.7 * bp.bp)) * e.v * fadeOut(n, len, 5);
+      bus.L[i] += s * gl; bus.R[i] += s * gr;
+    });
+  }
+
+  function slingshotWhip(bus, e, rnd) {
+    // Pitch-bending laser-whip riser (DjRUM 0:12-0:15 cosmic warp-slingshot)
+    const f0 = e.fStart ?? 140, f1 = e.fEnd ?? 2400;
+    const bpL = new SVF(f0, 3.2), bpR = new SVF(f0, 3.2);
+    let ph = 0, pm = 0, lfoP = 0;
+    span(e.t, e.dur, (i, t, n, len) => {
+      const u = n / len;
+      const fc = f0 * Math.pow(f1 / f0, Math.pow(u, 1.45));
+      if ((n & 15) === 0) {
+        bpL.set(Math.min(9000, fc * 1.15), 2.8 + 1.8 * u);
+        bpR.set(Math.min(9000, fc * 1.25), 2.8 + 1.8 * u);
+      }
+      lfoP += TAU * (6 + 24 * u * u) / SR;
+      const flutter = 0.65 + 0.35 * Math.sin(lfoP);
+      ph += TAU * fc / SR; pm += TAU * (fc * 1.5) / SR;
+      const fm = Math.sin(ph + (1.2 + 2.4 * u) * Math.sin(pm)) + 0.25 * (rnd() * 2 - 1);
+      bpL.tick(fm); bpR.tick(fm);
+      const env = Math.pow(u, 1.35) * flutter * e.v * fadeOut(n, len, 6);
+      const [gl, gr] = panG(-0.55 + 1.1 * u);
+      bus.L[i] += Math.tanh(1.5 * bpL.bp) * env * gl;
+      bus.R[i] += Math.tanh(1.5 * bpR.bp) * env * gr;
+    });
+  }
+
+  function cymbalWash(bus, e, rnd) {
+    // DjRUM 0:50 +10.5 dB white-hot wide-stereo cymbal-wash rupture
+    const hpL = new SVF(4600, 0.75), hpR = new SVF(4600, 0.75);
+    const bpL = new SVF(8600, 1.0), bpR = new SVF(9200, 1.0);
+    span(e.t, e.dur + 0.35, (i, t, n, len) => {
+      const u = Math.min(1, t / e.dur);
+      const wL = rnd() * 2 - 1, wR = rnd() * 2 - 1;
+      hpL.tick(wL); hpR.tick(wR);
+      bpL.tick(hpL.hp); bpR.tick(hpR.hp);
+      const env = Math.min(1, t / 0.08) * (t > e.dur ? Math.exp(-(t - e.dur) / 0.14) : (0.72 + 0.28 * u)) * e.v * fadeOut(n, len, 40);
+      bus.L[i] += (hpL.hp * 0.45 + bpL.bp * 0.85) * env;
+      bus.R[i] += (hpR.hp * 0.45 + bpR.bp * 0.85) * env;
+    });
+  }
+
+  function rubberBass(bus, e) {
+    // DjRUM rubbery pitch-bent acid/sub bass pluck (bubbles & darts in 40-350 Hz)
+    const fT = mtof(e.m), fS = fT * Math.pow(2, (e.bendSemis ?? 3) / 12);
+    const lp = new SVF(420, 2.2);
+    let ph = 0;
+    span(e.t, e.dur + 0.08, (i, t, n, len) => {
+      const f = fT + (fS - fT) * Math.exp(-t / 0.026);
+      if ((n & 15) === 0) lp.set(110 + 540 * Math.exp(-t / 0.065), 2.1);
+      ph += f / SR; if (ph >= 1) ph -= 1;
+      const raw = 0.78 * Math.sin(TAU * ph) + 0.42 * (2 * ph - 1 - polyblep(ph, f / SR));
+      const y = Math.tanh(1.85 * lp.tick(raw)) / Math.tanh(1.85);
+      const env = Math.min(1, t / 0.004) * (t > e.dur ? Math.exp(-(t - e.dur) / 0.024) : 1.0) * e.v * fadeOut(n, len, 10);
+      bus.L[i] += y * env; bus.R[i] += y * env;
+    });
+  }
+
+  function phrygianWall(bus, e, rnd) {
+    // DjRUM 0:34-0:51 massive dark detuned Phrygian cathedral horn/cello/choir wall (A-Bb-E-F semitone friction!)
+    const voices = [];
+    for (let k = 0; k < e.notes.length; k++) {
+      const f = mtof(e.notes[k], DETUNE);
+      const panBase = ((k / Math.max(1, e.notes.length - 1)) - 0.5) * 1.45;
+      voices.push({ f: f * cents(-13), ph: rnd(), g: panG(Math.max(-1, panBase - 0.25)), a: k === 0 ? 0.75 : 0.42 });
+      voices.push({ f: f * cents(13),  ph: rnd(), g: panG(Math.min(1,  panBase + 0.25)), a: k === 0 ? 0.75 : 0.42 });
+    }
+    const lpL = new SVF(420, 1.35), lpR = new SVF(420, 1.35);
+    const fmtL = new SVF(920, 2.0), fmtR = new SVF(960, 2.0);
+    const att = e.att ?? 0.55, rel = e.rel ?? 1.2;
+    span(e.t, e.dur + rel, (i, t, n, len) => {
+      const u = Math.min(1, t / e.dur);
+      if ((n & 15) === 0) {
+        const fc = 360 * Math.pow(7.2, Math.pow(u, 0.85));
+        lpL.set(Math.min(3400, fc), 1.35); lpR.set(Math.min(3400, fc * 1.05), 1.35);
+      }
+      const env = (t < att ? 0.5 - 0.5 * Math.cos(Math.PI * t / att) : 1.0)
+                * (t > e.dur ? Math.exp(-(t - e.dur) / (rel * 0.35)) : (0.65 + 0.35 * u)) * e.v * fadeOut(n, len, 80);
+      let sL = 0, sR = 0;
+      for (const v of voices) {
+        const dt = v.f / SR;
+        v.ph += dt; if (v.ph >= 1) v.ph -= 1;
+        const saw = 2 * v.ph - 1 - polyblep(v.ph, dt);
+        const tri = 1 - 4 * Math.abs(v.ph - 0.5);
+        const sigV = (0.68 * saw + 0.32 * tri) * v.a;
+        sL += sigV * v.g[0]; sR += sigV * v.g[1];
+      }
+      const yL = lpL.tick(sL), yR = lpR.tick(sR);
+      fmtL.tick(yL); fmtR.tick(yR);
+      bus.L[i] += Math.tanh(1.45 * (yL + 0.38 * fmtL.bp)) * env;
+      bus.R[i] += Math.tanh(1.45 * (yR + 0.38 * fmtR.bp)) * env;
+    });
+  }
+
   function thinkBreak(bus, e, rnd) {
     const bp1 = new SVF(3000, 1.7), bp2 = new SVF(5800, 1.5), lp = new SVF(9200, 0.7);
     const [gl, gr] = panG(-0.14 + (rnd() - 0.5) * 0.16);
@@ -1212,6 +2107,135 @@ export function renderLoop(rawCfg) {
     });
   }
 
+  function glidingSub(bus, e) {
+    // Villager-grade warm mono gliding 808/sine-triangle sub with smooth portamento & laptop-audible 2nd/3rd harmonics
+    const fT = mtof(e.m), fS = e.glideFrom ? mtof(e.glideFrom) : fT;
+    const rel = 0.075;
+    let ph = 0;
+    const lp = new SVF(260, 0.707);
+    span(e.t, e.dur + rel, (i, t, n, len) => {
+      const glideF = fT + (fS - fT) * Math.exp(-t / 0.038);
+      const punch = e.boom ? (1 + 0.32 * Math.exp(-t / 0.022)) : 1.0;
+      ph += TAU * (glideF * punch) / SR;
+      const raw = Math.sin(ph) + 0.22 * Math.sin(2 * ph) + 0.07 * Math.sin(3 * ph);
+      const shaped = Math.tanh(1.55 * lp.tick(raw)) / Math.tanh(1.55);
+      const env = Math.min(1, t / 0.005) * (t > e.dur ? Math.exp(-(t - e.dur) / 0.022) : 1.0) * e.v * fadeOut(n, len, 10);
+      const s = shaped * env;
+      bus.L[i] += s; bus.R[i] += s;
+    });
+  }
+
+  function voidDrone(bus, e, rnd) {
+    // Abyssal dark cathedral sub-brass/choir drone (low-passed hollow resonance that breathes in stereo)
+    const fRoot = mtof(e.root, DETUNE);
+    const chordFreqs = [fRoot, fRoot * 2, ...e.notes.slice(0, 4).map(m => mtof(m, DETUNE))];
+    const voices = chordFreqs.map((f, idx) => ({
+      f, ph1: rnd(), ph2: rnd(),
+      a: idx === 0 ? 0.65 : idx === 1 ? 0.55 : 0.28,
+      g: panG(idx <= 1 ? 0 : ((idx / 4) - 0.5) * 0.9),
+    }));
+    const lpL = new SVF(420, 1.15), lpR = new SVF(420, 1.15);
+    const att = Math.min(0.65, e.dur * 0.3), rel = 1.6;
+    span(e.t, e.dur + rel, (i, t, n, len) => {
+      if ((n & 15) === 0) {
+        const fc = 280 + 260 * Math.sin(TAU * 0.22 * t) * 0.5 + 160 * Math.min(1, t / e.dur);
+        lpL.set(Math.max(180, fc), 1.15); lpR.set(Math.max(180, fc * 1.06), 1.15);
+      }
+      const env = (t < att ? 0.5 - 0.5 * Math.cos(Math.PI * t / att) : 1.0)
+                * (t > e.dur ? Math.exp(-(t - e.dur) / 0.52) : 1.0) * e.v * fadeOut(n, len, 120);
+      let sL = 0, sR = 0;
+      for (const v of voices) {
+        const dt1 = (v.f * cents(-7)) / SR, dt2 = (v.f * cents(7)) / SR;
+        v.ph1 += dt1; if (v.ph1 >= 1) v.ph1 -= 1;
+        v.ph2 += dt2; if (v.ph2 >= 1) v.ph2 -= 1;
+        const tri = 0.5 * ((1 - 4 * Math.abs(v.ph1 - 0.5)) + (1 - 4 * Math.abs(v.ph2 - 0.5)));
+        const saw = 0.5 * ((2 * v.ph1 - 1 - polyblep(v.ph1, dt1)) + (2 * v.ph2 - 1 - polyblep(v.ph2, dt2)));
+        const sigV = (0.55 * saw + 0.45 * tri) * v.a;
+        sL += sigV * v.g[0]; sR += sigV * v.g[1];
+      }
+      bus.L[i] += Math.tanh(1.25 * lpL.tick(sL)) * env;
+      bus.R[i] += Math.tanh(1.25 * lpR.tick(sR)) * env;
+    });
+  }
+
+  const VOWEL_FORMANTS = {
+    ah: [[730, 1.0], [1160, 0.72], [2550, 0.34]],
+    eh: [[540, 1.0], [1840, 0.68], [2520, 0.34]],
+    oh: [[480, 1.0], [880, 0.68], [2480, 0.24]],
+    oo: [[340, 1.0], [790, 0.52], [2320, 0.18]],
+    ee: [[310, 0.95], [2250, 0.66], [3020, 0.32]],
+  };
+
+  function vocalChopNote(bus, e, rnd) {
+    // Procedural soulful chopped R&B vocal-formant synthesizer (v3):
+    // Warm velvety glottal tone (minimal nasal saw buzz) + subtle chest sub-octave + breathy whisper onset
+    // + silky 3-formant parallel vocal tract + clean MPC gate-cut + glossy wide octave halo.
+    const fTarget = mtof(e.m, DETUNE);
+    const scoopSemis = e.scoop ?? 0.4;
+    const fStart = fTarget * Math.pow(2, -scoopSemis / 12);
+    const v1 = VOWEL_FORMANTS[e.vStart] ?? VOWEL_FORMANTS.oh;
+    const v2 = VOWEL_FORMANTS[e.vEnd] ?? VOWEL_FORMANTS.ah;
+    const [gl, gr] = panG(e.pan ?? 0);
+    const bp = [new SVF(v1[0][0], 4.0), new SVF(v1[1][0], 4.8), new SVF(v1[2][0], 5.5)];
+    const breathBp = new SVF(3000, 1.3);
+    const consBp = new SVF(4200, 1.4);
+    const bodyLp = new SVF(3900, 0.707);
+    const rel = e.gateCut ? 0.015 : 0.18;
+    let ph1 = rnd(), ph2 = rnd(), phSub = rnd(), phHi = rnd();
+    const hasShim = !!e.shimmer;
+    const shimBp = hasShim ? new SVF(1900, 4.4) : null;
+
+    span(e.t, e.dur + rel, (i, t, n, len) => {
+      const u = Math.min(1, t / Math.max(0.05, e.dur));
+      const scoop = scoopSemis !== 0 ? (fTarget + (fStart - fTarget) * Math.exp(-t / 0.018)) : fTarget;
+      const vib = e.gateCut ? 1.0 : (1 + 0.0040 * Math.min(1, Math.max(0, (t - 0.10) / 0.14)) * Math.sin(TAU * 5.2 * t));
+      const f = scoop * vib;
+      if ((n & 15) === 0) {
+        const m = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, u * 1.1));
+        for (let k = 0; k < 3; k++) {
+          const fc = v1[k][0] + (v2[k][0] - v1[k][0]) * m;
+          bp[k].set(fc, k === 0 ? 4.0 : k === 1 ? 4.8 : 5.5);
+        }
+      }
+      const dt1 = (f * cents(-4.0)) / SR, dt2 = (f * cents(4.0)) / SR;
+      ph1 += dt1; if (ph1 >= 1) ph1 -= 1;
+      ph2 += dt2; if (ph2 >= 1) ph2 -= 1;
+      phSub += (f * 0.5) / SR; if (phSub >= 1) phSub -= 1;
+      // Silky soulful R&B harmonic core (warm fundamental + smooth 2nd-4th harmonics, minimal reedy buzz)
+      const pA = TAU * ph1, pB = TAU * ph2;
+      const glottal = 0.58 * (Math.sin(pA) + 0.54 * Math.sin(2 * pA) + 0.30 * Math.sin(3 * pA) + 0.14 * Math.sin(4 * pA))
+                    + 0.34 * (Math.sin(pB) + 0.44 * Math.sin(2 * pB) + 0.22 * Math.sin(3 * pB))
+                    + 0.16 * (2 * ph1 - 1 - polyblep(ph1, dt1));
+      const nz = rnd() * 2 - 1;
+      breathBp.tick(nz); consBp.tick(nz);
+      const consonant = consBp.bp * Math.exp(-t / 0.008) * 0.28;
+      const src = glottal + 0.14 * breathBp.bp + consonant;
+
+      const m = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, u * 1.1));
+      let formantSum = 0;
+      const fBoost = [1.22, 1.18, 0.90];
+      for (let k = 0; k < 3; k++) {
+        bp[k].tick(src);
+        const amp = (v1[k][1] + (v2[k][1] - v1[k][1]) * m) * fBoost[k];
+        formantSum += bp[k].bp * bp[k].k * amp * 1.28;
+      }
+      const chest = 0.18 * Math.sin(TAU * phSub) + 0.16 * Math.sin(pA);
+      const core = Math.tanh(1.22 * bodyLp.tick(formantSum + chest + consonant * 0.35));
+      const env = Math.min(1, t / 0.008)
+                * (t > e.dur ? Math.exp(-(t - e.dur) / (e.gateCut ? 0.0055 : 0.072)) : (1 - 0.10 * u))
+                * e.v * fadeOut(n, len, e.gateCut ? 5 : 20);
+      let sL = core * env * gl, sR = core * env * gr;
+      if (hasShim && shimBp) {
+        phHi += (f * 2.0) / SR; if (phHi >= 1) phHi -= 1;
+        const hiSrc = Math.sin(TAU * phHi) + 0.40 * Math.sin(2 * TAU * phHi) + 0.12 * (2 * phHi - 1);
+        shimBp.tick(hiSrc);
+        const sh = shimBp.bp * shimBp.k * 0.34 * env;
+        sL += sh * gr; sR += sh * gl;
+      }
+      bus.L[i] += sL; bus.R[i] += sR;
+    });
+  }
+
   function reese(bus, e, rnd) {
     const fTarget = mtof(e.m), fStart = e.glideFrom ? mtof(e.glideFrom) : fTarget, rel = 0.14;
     const det = 11 + 8 * REESE + 5 * AGGRO;
@@ -1284,11 +2308,12 @@ export function renderLoop(rawCfg) {
   function padNote(bus, e, rnd) {
     const f = mtof(e.m, DETUNE);
     const spread = (rnd() - 0.5) * 0.35;
-    const det = PAD_STYLE === 'warm_strings' ? 8.5 + 4 * DARK : 6.5 + 4 * DARK;
+    const isVelvet = PAD_STYLE === 'velvet_poly';
+    const det = isVelvet ? 5.8 : (PAD_STYLE === 'warm_strings' ? 8.5 + 4 * DARK : 6.5 + 4 * DARK);
     const voices = [
       { f: f * cents(-det), a: 1.0, p: -0.55 + spread },
       { f: f * cents(det), a: 0.85, p: 0.55 + spread },
-      { f: f * 2 * cents(3), a: PAD_STYLE === 'warm_strings' ? 0.32 : 0.22 * AIR, p: spread, pure: true },
+      { f: f * 2 * cents(3), a: isVelvet ? 0.18 : (PAD_STYLE === 'warm_strings' ? 0.32 : 0.22 * AIR), p: spread, pure: true },
     ].map(v => ({ ...v, ph: rnd(), g: panG(v.p), drift: rnd() }));
     const tot = e.dur + e.rel;
     span(e.t, tot, (i, t) => {
@@ -1298,8 +2323,10 @@ export function renderLoop(rawCfg) {
         v.ph += dt; if (v.ph >= 1) v.ph -= 1;
         const tri = 1 - 4 * Math.abs(v.ph - 0.5);
         const saw = 2 * v.ph - 1 - polyblep(v.ph, dt);
-        // Hardware string blend (smooths saw edge with triangle warmth so sustained chords never buzz harshly)
-        const s = v.pure ? (0.6 * tri + 0.4 * Math.sin(TAU * v.ph)) : (0.56 * saw + 0.44 * tri);
+        // Hardware string / velvet poly blend (smooths saw edge with triangle + sine warmth so sustained chords never buzz)
+        const s = v.pure ? (0.6 * tri + 0.4 * Math.sin(TAU * v.ph))
+                : isVelvet ? (0.34 * saw + 0.42 * tri + 0.24 * Math.sin(TAU * v.ph))
+                : (0.56 * saw + 0.44 * tri);
         const o = s * v.a * env;
         bus.L[i] += o * v.g[0]; bus.R[i] += o * v.g[1];
       }
@@ -1617,26 +2644,36 @@ export function renderLoop(rawCfg) {
       target.L[n] += l; target.R[n] += r;
       if (rev) { revSend.L[n] += l * rev; revSend.R[n] += r * rev; }
       if (dly) { dlySend.L[n] += l * dly; dlySend.R[n] += r * dly; }
-      if (n >= N) acc += l * l + r * r;
+      if (n >= OUT_OFFSET && n < OUT_OFFSET + OUT_N) acc += l * l + r * r;
     }
-    stats.push([name, 10 * Math.log10(acc / (2 * N) + 1e-12)]);
+    stats.push([name, 10 * Math.log10(acc / (2 * OUT_N) + 1e-12)]);
   }
 
   const duck = new Float32Array(TOTAL);
   for (let p = 0; p < PASSES; p++) for (const e of ev.kick) {
-    span(e.t + p * LOOP, 0.38, (i, t) => {
-      const d = Math.min(1, t / 0.004) * Math.exp(-t / 0.11) * Math.min(1, e.v * 1.15);
+    span(e.t + p * LOOP, 0.34, (i, t) => {
+      const d = Math.min(1, t / 0.003) * Math.exp(-t / (BREAK_KIT === 'future_ukg' ? 0.095 : 0.11)) * Math.min(1, e.v * 1.15);
       if (d > duck[i]) duck[i] = d;
     });
   }
 
+  const isDryClub = BREAK_KIT === 'future_ukg' || BREAK_KIT === 'djrum_poly' || BREAK_KIT === 'djrum_lategame';
   const drumBus = newBus();
-  { const b = newBus(); renderEvents('kick', ev.kick, b, kick); mix('kick', b, 0.46, 0.03 * JUNGLE, 0, drumBus); }
-  { const b = newBus(); renderEvents('snare', ev.snare, b, snare); mix('snare', b, 0.92, 0.16, 0.04 * JUNGLE, drumBus); }
-  if (ev.rim.length > 0) { const b = newBus(); renderEvents('rim', ev.rim, b, rimshot); mix('rimshot', b, 0.72, 0.22, 0.12, drumBus); }
-  if (ev.perc.length > 0) { const b = newBus(); renderEvents('perc', ev.perc, b, percussionHit); mix('percussion', b, 0.85, 0.28, 0.15, drumBus); }
+  { const b = newBus(); renderEvents('kick', ev.kick, b, kick); mix('kick', b, isDryClub ? 0.72 : 0.46, isDryClub ? 0.0 : 0.03 * JUNGLE, 0, drumBus); }
+  { const b = newBus(); renderEvents('snare', ev.snare, b, snare); mix('snare', b, isDryClub ? 1.15 : 0.92, isDryClub ? 0.03 : 0.16, isDryClub ? 0.01 : 0.04 * JUNGLE, drumBus); }
+  if (ev.rim.length > 0) { const b = newBus(); renderEvents('rim', ev.rim, b, rimshot); mix('rimshot', b, isDryClub ? 0.76 : 0.72, isDryClub ? 0.05 : 0.22, isDryClub ? 0.05 : 0.12, drumBus); }
+  if (ev.perc.length > 0) { const b = newBus(); renderEvents('perc', ev.perc, b, percussionHit); mix('percussion', b, 0.85, isDryClub ? 0.06 : 0.28, isDryClub ? 0.05 : 0.15, drumBus); }
+  if (ev.tunedTom.length > 0) { const b = newBus(); renderEvents('tunedTom', ev.tunedTom, b, tunedTom); mix('tuned toms (4:3)', b, FORM === 'promo_djrum' ? 0.96 : FORM === 'promo_lategame_djrum' ? 0.72 : 0.78, 0.10, 0.08, drumBus); }
+  if (ev.ricochetClick.length > 0) { const b = newBus(); renderEvents('ricochetClick', ev.ricochetClick, b, ricochetClick); mix('ricochet clicks', b, 0.72, 0.14, 0.24, drumBus); }
   { const b = newBus(); renderEvents('snareSoft', ev.snareSoft, b, snare); mix('snare (rolls)', b, 0.62, 0.45, 0.16 * JUNGLE, drumBus); }
-  { const b = newBus(); renderEvents('hat', ev.hat, b, hat); mix('hats', b, 1.15, 0.12, 0, drumBus); }
+  if (ev.hat.length > 0) { const b = newBus(); renderEvents('hat', ev.hat, b, hat); mix('hats', b, 1.15, 0.12, 0, drumBus); }
+  if (ev.clubHat.length > 0) { const b = newBus(); renderEvents('clubHat', ev.clubHat, b, clubHat); mix('club hats', b, 0.96, 0.02, 0.01, drumBus); }
+  if (ev.glitchTick.length > 0) { const b = newBus(); renderEvents('glitchTick', ev.glitchTick, b, glitchTick); mix('glitch ticks', b, 0.94, 0.08, 0.18, drumBus); }
+  if (ev.cymbalWash.length > 0) {
+    const b = newBus(); renderEvents('cymbalWash', ev.cymbalWash, b, cymbalWash);
+    filterBus(b, () => new SVF(4200, 0.707), (f, x, n) => { f.tick(x); return f.hp * (1 - 0.55 * DUCK_DEPTH * duck[n]); });
+    mix('cymbal wash', b, 0.58, 0.35, 0, drumBus);
+  }
   if (ev.think.length > 0) {
     const b = newBus(); renderEvents('think', ev.think, b, thinkBreak);
     mix('think break', b, (BREAK_KIT === 'think' ? 1.05 : 0.76) * Math.max(0.45, JUNGLE), 0.16, 0, drumBus);
@@ -1644,19 +2681,49 @@ export function renderLoop(rawCfg) {
   {
     const b = newBus();
     renderEvents('ride', ev.ride, b, ride); renderEvents('crash', ev.crash, b, crash); renderEvents('revCym', ev.revCym, b, revCym);
-    mix('cymbals', b, 0.58, 0.32, 0, drumBus);
+    mix('cymbals', b, isDryClub ? 0.42 : 0.58, 0.26, 0, drumBus);
   }
   processDrumBus(drumBus, {
-    roomAmt: 0.20 + 0.16 * JUNGLE + 0.10 * AIR,
-    compAmt: 0.42 + 0.22 * JUNGLE + 0.15 * AGGRO,
-    gritAmt: GRIT,
+    roomAmt: isDryClub ? 0.05 : (0.20 + 0.16 * JUNGLE + 0.10 * AIR),
+    compAmt: isDryClub ? 0.72 : (0.42 + 0.22 * JUNGLE + 0.15 * AGGRO),
+    gritAmt: isDryClub ? Math.min(0.32, GRIT) : GRIT,
   });
-  mix('drum bus (glued)', drumBus, 0.96);
-  {
+  mix('drum bus (glued)', drumBus, isDryClub ? 1.04 : 0.96);
+  if (ev.slingshotWhip.length > 0) {
+    const b = newBus(); renderEvents('slingshotWhip', ev.slingshotWhip, b, slingshotWhip);
+    mix('slingshot whips', b, 0.54, 0.38, 0.34);
+  }
+  if (ev.sub.length > 0) {
     const b = newBus();
     renderEvents('sub', ev.sub, b, sub);
     filterBus(b, () => new SVF(28, 0.707), (f, x, n) => { f.tick(x); return f.hp * (1 - 0.55 * DUCK_DEPTH * duck[n]); });
     mix('sub', b, 0.34);
+  }
+  if (ev.glidingSub.length > 0) {
+    const b = newBus();
+    renderEvents('glidingSub', ev.glidingSub, b, glidingSub);
+    filterBus(b, () => new SVF(27, 0.707), (f, x, n) => { f.tick(x); return f.hp * (1 - 0.78 * DUCK_DEPTH * duck[n]); });
+    mix('gliding 808 sub', b, 0.76);
+  }
+  if (ev.rubberBass.length > 0) {
+    const b = newBus();
+    renderEvents('rubberBass', ev.rubberBass, b, rubberBass);
+    filterBus(b, () => new SVF(28, 0.707), (f, x, n) => { f.tick(x); return f.hp * (1 - 0.68 * DUCK_DEPTH * duck[n]); });
+    mix('rubber acid sub', b, 0.74);
+  }
+  if (ev.phrygianWall.length > 0) {
+    const b = newBus();
+    renderEvents('phrygianWall', ev.phrygianWall, b, phrygianWall);
+    filterBus(b, () => new SVF(95, 0.707), (f, x, n) => { f.tick(x); return f.hp * (1 - 0.42 * DUCK_DEPTH * duck[n]); });
+    stereoChorus(b, { rate1: 0.25, rate2: 0.41, depthMs: 4.8, baseMs: 14, wet: 0.48 });
+    mix('phrygian horn wall', b, 0.42, 0.68);
+  }
+  if (ev.voidDrone.length > 0) {
+    const b = newBus();
+    renderEvents('voidDrone', ev.voidDrone, b, voidDrone);
+    filterBus(b, () => new SVF(34, 0.707), (f, x, n) => { f.tick(x); return f.hp * (1 - 0.45 * DUCK_DEPTH * duck[n]); });
+    stereoChorus(b, { rate1: 0.24, rate2: 0.38, depthMs: 5.2, baseMs: 16, wet: 0.55 });
+    mix('void drone', b, 0.38, 0.85);
   }
   if (ev.reese.length > 0) {
     const b = newBus();
@@ -1718,8 +2785,8 @@ export function renderLoop(rawCfg) {
       const hol = PAD_STYLE === 'hollow_vespers' ? Math.max(0.75, HOLLOW) : HOLLOW;
       return (y1 * (1 - hol) + (y2 + 0.35 * f.fmt.bp) * hol) * f.g * (1 - 0.38 * DUCK_DEPTH * duck[n]);
     });
-    stereoChorus(b, { rate1: 0.31, rate2: 0.47, depthMs: 4.2, baseMs: 14, wet: 0.52 });
-    mix('pad', b, 0.11, 0.42 + 0.15 * AIR);
+    stereoChorus(b, { rate1: 0.31, rate2: 0.47, depthMs: 4.2, baseMs: 14, wet: isDryClub ? 0.36 : 0.52 });
+    mix('pad', b, isDryClub ? 0.145 : 0.11, isDryClub ? 0.24 : (0.42 + 0.15 * AIR));
   }
   if (ev.rhodes.length > 0) {
     const b = newBus();
@@ -1749,7 +2816,7 @@ export function renderLoop(rawCfg) {
   if (ev.bell.length > 0) {
     const b = newBus(); renderEvents('bell', ev.bell, b, bell);
     filterBus(b, () => new SVF(300), (f, x) => { f.tick(x); return f.hp; });
-    mix('bells', b, 0.22, 0.5, 0.48);
+    mix('bells', b, FORM === 'promo_lategame_djrum' ? 0.36 : 0.22, 0.45, 0.44);
   }
   if (ev.flute.length > 0) {
     const b = newBus(); renderEvents('flute', ev.flute, b, fluteNote);
@@ -1767,6 +2834,31 @@ export function renderLoop(rawCfg) {
     filterBus(b, () => new SVF(220), (f, x, n) => { f.tick(x); return f.hp * (1 - 0.16 * DUCK_DEPTH * duck[n]); });
     stereoChorus(b, { rate1: 0.35, rate2: 0.51, depthMs: 3.1, baseMs: 11.5, wet: 0.34 });
     mix('dream lead', b, 0.84, 0.62, 0.48);
+  }
+  if (ev.vocalChop.length > 0) {
+    // Split dry-foreground drop vocal chops vs cavernous stasis/outro halo vocal chops!
+    const dryChops = ev.vocalChop.filter(e => !e.wetBoost);
+    const wetChops = ev.vocalChop.filter(e => !!e.wetBoost);
+    if (dryChops.length > 0) {
+      const b = newBus();
+      renderEvents('vocalChopDry', dryChops, b, vocalChopNote);
+      filterBus(b, () => ({ hp: new SVF(260, 0.707), pres: new SVF(2200, 0.9) }), (f, x, n) => {
+        f.hp.tick(x); f.pres.tick(f.hp.hp);
+        return (f.hp.hp + 0.24 * f.pres.bp) * (1 - 0.42 * DUCK_DEPTH * duck[n]);
+      });
+      stereoChorus(b, { rate1: 0.36, rate2: 0.54, depthMs: 2.2, baseMs: 8.5, wet: 0.22 });
+      mix('vocal chops (dry)', b, 0.84, 0.22, 0.32);
+    }
+    if (wetChops.length > 0) {
+      const b = newBus();
+      renderEvents('vocalChopWet', wetChops, b, vocalChopNote);
+      filterBus(b, () => ({ hp: new SVF(240, 0.707), pres: new SVF(2200, 1.0) }), (f, x) => {
+        f.hp.tick(x); f.pres.tick(f.hp.hp);
+        return f.hp.hp + 0.35 * f.pres.bp;
+      });
+      stereoChorus(b, { rate1: 0.32, rate2: 0.49, depthMs: 3.4, baseMs: 12.0, wet: 0.38 });
+      mix('vocal chops (halo)', b, 0.84, 0.92, 0.65);
+    }
   }
   if (ev.dubStab.length > 0) {
     const b = newBus(); renderEvents('dubStab', ev.dubStab, b, dubStab);
@@ -1786,14 +2878,15 @@ export function renderLoop(rawCfg) {
     for (let n = 0; n < N; n++) { tabL[n] = nr() * 2 - 1; tabR[n] = nr() * 2 - 1; }
     const lpl = new SVF(1900, 0.707), lpr = new SVF(1900, 0.707);
     const hpl = new SVF(320, 0.707), hpr = new SVF(320, 0.707);
-    const airBedGain = 0.015 + 0.025 * AIR + 0.035 * GRIT;
+    const airBedGain = isAnyPromo ? 0.008 : (0.015 + 0.025 * AIR + 0.035 * GRIT);
     for (let n = 0; n < TOTAL; n++) {
       hpl.tick(tabL[n % N]); hpr.tick(tabR[n % N]);
       const tickDust = (GRIT > 0.35 && ((n % 7919) === 17)) ? (nr() > 0.5 ? 0.18 : -0.18) * GRIT : 0;
-      b.L[n] += (lpl.tick(hpl.hp) + tickDust) * airBedGain;
-      b.R[n] += (lpr.tick(hpr.hp) + tickDust * 0.6) * airBedGain;
+      const airGate = (isAnyPromo && n > Math.round(32.5 * SR)) ? Math.max(0, 1 - (n - 32.5 * SR) / (1.8 * SR)) : 1.0;
+      b.L[n] += (lpl.tick(hpl.hp) + tickDust) * airBedGain * airGate;
+      b.R[n] += (lpr.tick(hpr.hp) + tickDust * 0.6) * airBedGain * airGate;
     }
-    mix('fx/air', b, 0.11, 0.45);
+    mix('fx/air', b, isAnyPromo ? 0.18 : 0.11, 0.45);
   }
 
   const dlyFb = 0.44 + 0.08 * JUNGLE + 0.08 * CHIMES;
@@ -1806,19 +2899,78 @@ export function renderLoop(rawCfg) {
   });
   freeverb(revSend, master, { size: REV_SIZE, damp: REV_DAMP, wet: REV_WET, scale: 1.3, predelay: 0.025 });
 
-  // ---------------------------------------------------------------- master (EQ Tilt + M/S Width + Tape Ceiling)
-  const outL = new Float32Array(N), outR = new Float32Array(N);
+  // ---------------------------------------------------------------- master (Macro Filter + EQ Tilt + M/S Width + Tape Ceiling)
+  const outL = new Float32Array(OUT_N), outR = new Float32Array(OUT_N);
   {
     const hl = new SVF(25), hr = new SVF(25);
     const msLow = new SVF(150, 0.707);
     const tiltL = new SVF(650, 0.55), tiltR = new SVF(650, 0.55);
+    const macroLpL = new SVF(18000, 0.85), macroLpR = new SVF(18000, 0.85);
     const lowTiltGain = Math.pow(10, (-EQ_TILT * 4.5) / 20);
     const highTiltGain = Math.pow(10, (EQ_TILT * 4.5) / 20);
+    const isPromoKinetic = isAnyPromo;
 
     let peak = 0;
+    let curLp = 18000;
+    let curWidth = STEREO_WIDTH;
     for (let n = 0; n < TOTAL; n++) {
       hl.tick(master.L[n]); hr.tick(master.R[n]);
       let l = hl.hp, r = hr.hp;
+
+      // Macro underwater low-pass sweep & Stasis wide-stereo halo bloom for promo_kinetic
+      if (isPromoKinetic) {
+        if ((n & 31) === 0) {
+          const secTime = (n % N) / SR;
+          const barFloat = secTime / BAR;
+          const barIdx = Math.min(BARS - 1, Math.floor(barFloat));
+          const barFrac = barFloat - barIdx;
+          const s = sections[barIdx];
+          let tgtLp = 19000;
+          let tgtW = STEREO_WIDTH;
+          if (s === 'void_intro') {
+            tgtLp = 520 + 280 * barFrac;
+            tgtW = 0.82 + 0.35 * barFrac;
+          } else if (s === 'filter_rise') {
+            tgtLp = 600 * Math.pow(24, Math.pow(barFrac, 1.25));
+            tgtW = 1.05;
+          } else if (s === 'stasis_vacuum') {
+            tgtLp = 8200;
+            tgtW = 1.62;
+          } else if (s === 'lg_pocket') {
+            // Sleek consistent dark filter tunnel (drums & sub keep rolling relentlessly!)
+            const isBar2 = barIdx > 0 && sections[barIdx - 1] === 'lg_pocket';
+            tgtLp = isBar2 ? (2200 * Math.pow(7.5, Math.pow(barFrac, 1.4))) : 2100;
+            tgtW = 1.18;
+          } else if (s === 'lg_climaxA' || s === 'lg_climaxB') {
+            tgtLp = 19000;
+            tgtW = s === 'lg_climaxB' ? 1.24 : 1.12;
+          } else if (s === 'ritual_build') {
+            const isBar2 = barIdx > 0 && sections[barIdx - 1] === 'ritual_build';
+            tgtLp = isBar2 ? (1400 * Math.pow(13, Math.pow(barFrac, 1.1))) : (1100 + 400 * barFrac);
+            tgtW = isBar2 ? (1.05 + 0.25 * barFrac) : 1.15;
+          } else if (s === 'halo_outro') {
+            const outroSec = Math.max(0, secTime - 18 * BAR);
+            tgtLp = Math.max(1200, 14000 * Math.exp(-outroSec / 2.4));
+            tgtW = 1.68;
+          }
+          curLp += (tgtLp - curLp) * 0.18;
+          curWidth += (tgtW - curWidth) * 0.14;
+          macroLpL.set(Math.min(19000, curLp), curLp < 4500 ? 1.05 : 0.72);
+          macroLpR.set(Math.min(19000, curLp), curLp < 4500 ? 1.05 : 0.72);
+        }
+        if (curLp < 18200) {
+          l = macroLpL.tick(l); r = macroLpR.tick(r);
+        }
+        // Clean fade to complete silence between 31.4s and 34.4s so Superdemon's 6.2s Victory Chimes shine untouched
+        if (ONESHOT) {
+          const tSec = n / SR;
+          if (tSec > 31.2) {
+            const f = Math.max(0, Math.min(1, 1 - (tSec - 31.2) / 3.1));
+            const smooth = f * f * (3 - 2 * f);
+            l *= smooth; r *= smooth;
+          }
+        }
+      }
 
       // Apply optional reference-matched spectral tilt
       if (Math.abs(EQ_TILT) > 0.01) {
@@ -1830,30 +2982,31 @@ export function renderLoop(rawCfg) {
       // Mono sub below 150 Hz + adjustable M/S stereo width above 150 Hz
       const mid = 0.5 * (l + r), side = 0.5 * (l - r);
       msLow.tick(side);
-      const sideHi = (side - msLow.lp) * STEREO_WIDTH;
+      const sideHi = (side - msLow.lp) * (isPromoKinetic ? curWidth : STEREO_WIDTH);
       l = mid + sideHi;
       r = mid - sideHi;
 
-      if (n >= N) {
-        outL[n - N] = l; outR[n - N] = r;
+      if (n >= OUT_OFFSET && n < OUT_OFFSET + OUT_N) {
+        const idx = n - OUT_OFFSET;
+        outL[idx] = l; outR[idx] = r;
         peak = Math.max(peak, Math.abs(l), Math.abs(r));
       }
     }
-    const drive = 1.35 + 0.15 * JUNGLE + 0.25 * AGGRO, pre = 1 / Math.max(1e-6, peak), ceil = Math.pow(10, -1 / 20);
+    const drive = (isDryClub ? 2.15 : 1.35) + 0.15 * JUNGLE + 0.25 * AGGRO, pre = 1 / Math.max(1e-6, peak), ceil = Math.pow(10, -1 / 20);
     let p2 = 0;
-    for (let n = 0; n < N; n++) {
+    for (let n = 0; n < OUT_N; n++) {
       outL[n] = Math.tanh(outL[n] * pre * drive);
       outR[n] = Math.tanh(outR[n] * pre * drive);
       p2 = Math.max(p2, Math.abs(outL[n]), Math.abs(outR[n]));
     }
     const post = ceil / Math.max(1e-6, p2);
-    for (let n = 0; n < N; n++) { outL[n] *= post; outR[n] *= post; }
+    for (let n = 0; n < OUT_N; n++) { outL[n] *= post; outR[n] *= post; }
   }
 
-  // ---------------------------------------------------------------- write WAV (PCM16 + smpl loop chunk)
+  // ---------------------------------------------------------------- write WAV (PCM16 + optional smpl loop chunk)
   {
-    const dataBytes = N * 4, smplBytes = 60;
-    const buf = Buffer.alloc(44 + dataBytes + 8 + smplBytes);
+    const dataBytes = OUT_N * 4, smplBytes = ONESHOT ? 0 : 60;
+    const buf = Buffer.alloc(44 + dataBytes + (ONESHOT ? 0 : (8 + smplBytes)));
     let o = 0;
     const str = s => { buf.write(s, o, 'ascii'); o += 4; };
     const u32 = v => { buf.writeUInt32LE(v >>> 0, o); o += 4; };
@@ -1862,15 +3015,17 @@ export function renderLoop(rawCfg) {
     str('fmt '); u32(16); u16(1); u16(2); u32(SR); u32(SR * 4); u16(4); u16(16);
     str('data'); u32(dataBytes);
     const dr = mulberry(12345);
-    for (let n = 0; n < N; n++) {
+    for (let n = 0; n < OUT_N; n++) {
       for (const x of [outL[n], outR[n]]) {
         const v = Math.round(x * 32767 + (dr() - dr()));
         buf.writeInt16LE(Math.max(-32768, Math.min(32767, v)), o); o += 2;
       }
     }
-    str('smpl'); u32(smplBytes);
-    u32(0); u32(0); u32(Math.round(1e9 / SR)); u32(60); u32(0); u32(0); u32(0); u32(1); u32(0);
-    u32(0); u32(0); u32(0); u32(N - 1); u32(0); u32(0);
+    if (!ONESHOT) {
+      str('smpl'); u32(smplBytes);
+      u32(0); u32(0); u32(Math.round(1e9 / SR)); u32(60); u32(0); u32(0); u32(0); u32(1); u32(0);
+      u32(0); u32(0); u32(0); u32(OUT_N - 1); u32(0); u32(0);
+    }
     fs.mkdirSync(path.dirname(OUT), { recursive: true });
     fs.writeFileSync(OUT, buf);
   }
@@ -1878,8 +3033,9 @@ export function renderLoop(rawCfg) {
   const db = x => (20 * Math.log10(x + 1e-12)).toFixed(1);
   const rms = (a, b, from, to) => { let s = 0; for (let n = from; n < to; n++) s += a[n] * a[n] + b[n] * b[n]; return Math.sqrt(s / (2 * (to - from))); };
   const elapsed = ((Date.now() - t0Clock) / 1000).toFixed(1);
-  console.log(`[${elapsed}s] wrote ${path.relative(ROOT, OUT)} (${LOOP.toFixed(3)}s, ${BPM} BPM, ${BARS} bars, form=${FORM}, kit=${BREAK_KIT}, prog=${PROG_NAME}, lead=${LEAD_STYLE}, RMS ${db(rms(outL, outR, 0, N))} dBFS)`);
-  return { out: OUT, bpm: BPM, bars: BARS, loopSec: LOOP, config: cfg, stats };
+  const actualSec = OUT_N / SR;
+  console.log(`[${elapsed}s] wrote ${path.relative(ROOT, OUT)} (${actualSec.toFixed(3)}s${ONESHOT ? ' oneshot' : ''}, ${BPM} BPM, ${BARS} bars, form=${FORM}, kit=${BREAK_KIT}, prog=${PROG_NAME}, lead=${LEAD_STYLE}, RMS ${db(rms(outL, outR, 0, OUT_N))} dBFS)`);
+  return { out: OUT, bpm: BPM, bars: BARS, loopSec: actualSec, config: cfg, stats };
 }
 
 // ---------------------------------------------------------------- CLI entry
@@ -1939,9 +3095,11 @@ function parseCli() {
     '--eq-tilt': 'eqTilt', '--stereo-width': 'stereoWidth', '--dly-subdiv': 'dlySubdiv',
     '--rev-size': 'revSize', '--rev-damp': 'revDamp', '--rev-wet': 'revWet',
     '--duck-depth': 'duckDepth', '--bpm': 'bpm', '--bars': 'bars', '--seed': 'seed',
+    '--duration': 'durationSec',
   };
 
   const overrides = {};
+  if (hasFlag('--oneshot')) overrides.oneshot = true;
   for (const [flag, key] of Object.entries(flagMap)) {
     const val = argVal(flag, undefined);
     if (val !== undefined) overrides[key] = val;
