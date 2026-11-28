@@ -103,7 +103,7 @@ const server = http.createServer((req, res) => {
     streamFileWithRanges(req, res, MANIFEST_PATH);
     return;
   }
-  if (p === '/media/video.mp4') {
+  if (p === '/media/video.mp4' || p === '/media/trailer.mp4') {
     streamFileWithRanges(req, res, VIDEO_PATH);
     return;
   }
