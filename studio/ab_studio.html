@@ -224,9 +224,21 @@
     display: flex; flex-direction: column; gap: 9px; background: var(--panel);
   }
   .lib-head-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   }
   .lib-head-top h2 { margin: 0; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+  .lib-head-actions {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .rescan-btn {
+    background: rgba(45,226,230,0.10); color: var(--cyan); border: 1px solid rgba(45,226,230,0.45);
+    border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; transition: 120ms; white-space: nowrap;
+  }
+  .rescan-btn:hover { background: rgba(45,226,230,0.2); border-color: var(--cyan); color: #fff; }
+  .rescan-btn:disabled { opacity: 0.55; cursor: wait; }
+  .pill.claude-pill { border-color: rgba(157,107,255,0.55); color: #d6c2ff; }
+  .pill.claude-pill.active { background: var(--violet); color: #fff; border-color: var(--violet); }
   .filter-bar {
     display: flex; flex-wrap: wrap; gap: 5px;
   }
@@ -381,12 +393,12 @@
       <div class="ab-bar">
         <div id="slotABox" class="ab-slot is-a active" title="Click to switch live to Slot A">
           <span class="ab-tag">A</span>
-          <span id="slotAName" class="ab-name">R1 — Pélog Amen</span>
+          <span id="slotAName" class="ab-name">Y1 — Tresor Crossbreed</span>
         </div>
         <button id="btnFlipAB" class="ab-flip" title="Hot-swap A ↔ B mid-playback (Tab)">A ↔ B [Tab]</button>
         <div id="slotBBox" class="ab-slot is-b" title="Click to switch live to Slot B">
           <span class="ab-tag">B</span>
-          <span id="slotBName" class="ab-name">R2 — Sléndro Sub-Rave</span>
+          <span id="slotBName" class="ab-name">Y2 — Acidcore Fracture</span>
         </div>
       </div>
 
@@ -416,12 +428,15 @@
     </div>
   </section>
 
-  <!-- RIGHT: ALL 21 CANDIDATES SIDE BY SIDE -->
+  <!-- RIGHT: ALL CANDIDATES SIDE BY SIDE -->
   <section class="library">
     <div class="lib-header">
       <div class="lib-head-top">
-        <h2>All Kinetic Trailer Candidates (<span id="shownCount">21</span>)</h2>
-        <span style="font-size:11px;color:var(--muted)">Click any card to hot-swap live · Click inside waveform to jump</span>
+        <h2>All Kinetic Trailer Candidates (<span id="shownCount">0</span>)</h2>
+        <div class="lib-head-actions">
+          <span style="font-size:11px;color:var(--muted)">Click card to swap · Waveform to jump</span>
+          <button id="btnRescan" class="rescan-btn" title="Rescan renders/, handoff_claude/, and Claude outputs/ for new or updated tracks">↻ Rescan Claude &amp; Renders</button>
+        </div>
       </div>
       <div class="filter-bar" id="filterBar"></div>
     </div>
@@ -520,18 +535,68 @@ function ensureAudioCtx() {
   if (audioCtx.state === 'suspended') audioCtx.resume();
 }
 
+function isClaudeCandidate(c) {
+  return !!(c && (c.isClaude || String(c.group || '').startsWith('Claude') || /^cl\d+/i.test(c.id || '')));
+}
+
+function computeWaveFromBuffer(buf, numBins = 120) {
+  const ch0 = buf.getChannelData(0);
+  const ch1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : null;
+  const total = ch0.length;
+  const step = total / numBins;
+  const stride = Math.max(1, Math.floor(step / 256));
+  const rms = new Array(numBins).fill(0);
+  let maxR = 1e-6;
+  for (let b = 0; b < numBins; b++) {
+    const i0 = Math.floor(b * step);
+    const i1 = Math.min(total, Math.floor((b + 1) * step));
+    let sum = 0, cnt = 0;
+    for (let i = i0; i < i1; i += stride) {
+      const s = ch1 ? 0.5 * (ch0[i] + ch1[i]) : ch0[i];
+      sum += s * s;
+      cnt++;
+    }
+    const r = cnt > 0 ? Math.sqrt(sum / cnt) : 0;
+    rms[b] = r;
+    if (r > maxR) maxR = r;
+  }
+  const wave = rms.map(r => Number((r / maxR).toFixed(3)));
+  let swingDb = 0;
+  if (buf.duration >= 28) {
+    const meanR = (t0, t1) => {
+      const b0 = Math.max(0, Math.floor((t0 / buf.duration) * numBins));
+      const b1 = Math.min(numBins, Math.ceil((t1 / buf.duration) * numBins));
+      let s = 0;
+      for (let i = b0; i < b1; i++) s += rms[i] * rms[i];
+      return Math.sqrt(s / Math.max(1, b1 - b0));
+    };
+    const act3 = meanR(17.5, 28.0);
+    const bast = Math.max(1e-6, meanR(13.8, 16.8));
+    swingDb = Number((20 * Math.log10(act3 / bast)).toFixed(1));
+  }
+  return { wave, swingDb };
+}
+
 async function loadTrackBuffer(id) {
   if (decodedCache.has(id)) return decodedCache.get(id);
   if (loadingPromises.has(id)) return loadingPromises.get(id);
   const cand = candidates.find(c => c.id === id);
   if (!cand) return null;
   ensureAudioCtx();
-  const p = fetch('/media/music/' + encodeURIComponent(cand.file))
+  const baseUrl = cand.audioUrl || ('/media/music/' + encodeURIComponent(cand.file));
+  const url = cand.mtimeMs ? `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}v=${Math.floor(cand.mtimeMs)}` : baseUrl;
+  const p = fetch(url)
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
     .then(ab => audioCtx.decodeAudioData(ab))
     .then(buf => {
       decodedCache.set(id, buf);
       loadingPromises.delete(id);
+      if (!cand.wave || !cand.wave.length) {
+        const computed = computeWaveFromBuffer(buf);
+        cand.wave = computed.wave;
+        if (!cand.swingDb && computed.swingDb) cand.swingDb = computed.swingDb;
+        drawAllWaveforms(video.currentTime || 0);
+      }
       updateStatusPill();
       return buf;
     })
@@ -671,18 +736,28 @@ const cardWaveCanvases = new Map();
 
 function getFilteredCandidates() {
   if (activeFilter === 'All') return candidates;
+  if (activeFilter === 'Claude (All)') return candidates.filter(isClaudeCandidate);
   if (activeFilter === '★ Favorites') return candidates.filter(c => saved.stars[c.id]);
   if (activeFilter === 'A/B Pinned') return candidates.filter(c => c.id === slotAId || c.id === slotBId);
   return candidates.filter(c => c.group === activeFilter);
 }
 
 function buildFilterBar() {
-  const groups = ['All', ...new Set(candidates.map(c => c.group)), '★ Favorites', 'A/B Pinned'];
+  const claudeCount = candidates.filter(isClaudeCandidate).length;
+  const groups = [
+    'All',
+    ...(claudeCount > 0 ? ['Claude (All)'] : []),
+    ...new Set(candidates.map(c => c.group)),
+    '★ Favorites',
+    'A/B Pinned',
+  ];
+  if (!groups.includes(activeFilter)) activeFilter = 'All';
   filterBar.innerHTML = '';
   for (const g of groups) {
     const btn = document.createElement('button');
-    btn.className = 'pill' + (g === activeFilter ? ' active' : '');
-    btn.textContent = g;
+    const isClaudeGroup = g === 'Claude (All)' || g.startsWith('Claude ·');
+    btn.className = 'pill' + (isClaudeGroup ? ' claude-pill' : '') + (g === activeFilter ? ' active' : '');
+    btn.textContent = g === 'Claude (All)' ? `Claude (${claudeCount})` : g;
     btn.onclick = () => {
       activeFilter = g;
       buildFilterBar();
@@ -776,28 +851,41 @@ function drawWaveOnCanvas(canvas, wave, tNow, isPlayingTrack) {
   ctx.fillRect(bx0, 0, bx1 - bx0, h);
 
   // Bars
-  const n = wave.length;
-  const barW = w / n;
+  const n = (wave && wave.length) ? wave.length : 0;
   const pxNow = (tNow / DURATION) * w;
-  for (let i = 0; i < n; i++) {
-    const x = i * barW;
-    const tBar = (i / n) * DURATION;
-    const bh = Math.max(2, wave[i] * (h - 6));
-    const y = (h - bh) * 0.5;
-    const inBastion = tBar >= 13.667 && tBar <= 17.367;
-    const inOutro = tBar >= 29.817;
-    const passed = x <= pxNow;
+  if (n > 0) {
+    const barW = w / n;
+    for (let i = 0; i < n; i++) {
+      const x = i * barW;
+      const tBar = (i / n) * DURATION;
+      const bh = Math.max(2, wave[i] * (h - 6));
+      const y = (h - bh) * 0.5;
+      const inBastion = tBar >= 13.667 && tBar <= 17.367;
+      const inOutro = tBar >= 29.817;
+      const passed = x <= pxNow;
 
-    if (isPlayingTrack) {
-      if (inBastion) ctx.fillStyle = passed ? '#c69cff' : 'rgba(157,107,255,0.55)';
-      else if (inOutro) ctx.fillStyle = passed ? '#ffd966' : 'rgba(255,217,102,0.45)';
-      else ctx.fillStyle = passed ? '#ff3d68' : 'rgba(45,226,230,0.62)';
-    } else {
-      if (inBastion) ctx.fillStyle = 'rgba(157,107,255,0.50)';
-      else if (inOutro) ctx.fillStyle = 'rgba(255,217,102,0.34)';
-      else ctx.fillStyle = passed ? 'rgba(130,150,200,0.65)' : 'rgba(95,110,155,0.38)';
+      if (isPlayingTrack) {
+        if (inBastion) ctx.fillStyle = passed ? '#c69cff' : 'rgba(157,107,255,0.55)';
+        else if (inOutro) ctx.fillStyle = passed ? '#ffd966' : 'rgba(255,217,102,0.45)';
+        else ctx.fillStyle = passed ? '#ff3d68' : 'rgba(45,226,230,0.62)';
+      } else {
+        if (inBastion) ctx.fillStyle = 'rgba(157,107,255,0.50)';
+        else if (inOutro) ctx.fillStyle = 'rgba(255,217,102,0.34)';
+        else ctx.fillStyle = passed ? 'rgba(130,150,200,0.65)' : 'rgba(95,110,155,0.38)';
+      }
+      ctx.fillRect(x, y, Math.max(1, barW - 0.7), bh);
     }
-    ctx.fillRect(x, y, Math.max(1, barW - 0.7), bh);
+  } else {
+    ctx.strokeStyle = 'rgba(139,149,179,0.28)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.5);
+    ctx.lineTo(w, h * 0.5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(139,149,179,0.55)';
+    ctx.font = '600 9.5px Inter, system-ui, sans-serif';
+    ctx.fillText('Click to decode waveform', 8, h * 0.5 + 3);
   }
 
   // Flash pins along top edge
@@ -848,7 +936,7 @@ function drawMasterTimeline(tNow) {
 
   // Active candidate waveform inside master timeline!
   const activeCand = candidates.find(c => c.id === activeId);
-  if (activeCand) {
+  if (activeCand && activeCand.wave && activeCand.wave.length) {
     const wave = activeCand.wave, n = wave.length, bw = w / n;
     for (let i = 0; i < n; i++) {
       const bh = Math.max(2, wave[i] * (h - 24));
@@ -1081,21 +1169,86 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+async function rescanDirectories({ silent = false } = {}) {
+  const btn = document.getElementById('btnRescan');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '↻ Scanning…';
+  }
+  try {
+    const prevById = new Map(candidates.map(c => [c.id, c]));
+    const resp = await fetch('/api/rescan', { cache: 'no-store' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    const nextList = Array.isArray(data) ? data : (data.candidates || []);
+    const stats = data.stats || null;
+
+    let added = 0;
+    let updated = 0;
+    const nextIds = new Set();
+    for (const c of nextList) {
+      nextIds.add(c.id);
+      const prev = prevById.get(c.id);
+      if (!prev) {
+        added++;
+      } else if (prev.mtimeMs !== c.mtimeMs || prev.audioUrl !== c.audioUrl) {
+        updated++;
+        decodedCache.delete(c.id);
+        loadingPromises.delete(c.id);
+      } else if ((!c.wave || !c.wave.length) && prev.wave && prev.wave.length) {
+        // Keep client-computed waveform for unchanged scanned MP3s
+        c.wave = prev.wave;
+        if (!c.swingDb && prev.swingDb) c.swingDb = prev.swingDb;
+      }
+    }
+    for (const oldId of prevById.keys()) {
+      if (!nextIds.has(oldId)) {
+        decodedCache.delete(oldId);
+        loadingPromises.delete(oldId);
+      }
+    }
+
+    candidates = nextList;
+    if (!candidates.some(c => c.id === activeId) && candidates.length) activeId = candidates[0].id;
+    if (!candidates.some(c => c.id === slotAId) && candidates.length) slotAId = candidates[0].id;
+    if (!candidates.some(c => c.id === slotBId) && candidates.length > 1) slotBId = candidates[1].id;
+
+    buildFilterBar();
+    renderCards();
+    updateUIState();
+    updateStatusPill();
+
+    if (!silent) {
+      const clTotal = stats ? stats.claudeTotal : candidates.filter(isClaudeCandidate).length;
+      const deltaBits = [];
+      if (added > 0) deltaBits.push(`+${added} new`);
+      if (updated > 0) deltaBits.push(`${updated} updated`);
+      const deltaStr = deltaBits.length ? ` (${deltaBits.join(', ')})` : ' (up to date)';
+      showToast(`Rescanned: ${candidates.length} tracks · ${clTotal} Claude${deltaStr}`);
+    }
+  } catch (err) {
+    console.error('Rescan failed:', err);
+    if (!silent) showToast('Rescan failed — check server console');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '↻ Rescan Claude & Renders';
+    }
+  }
+}
+
+document.getElementById('btnRescan').onclick = () => rescanDirectories({ silent: false });
+
 // Boot
 async function boot() {
   video.volume = sfxVolVal;
-  const resp = await fetch('/manifest.json');
-  candidates = await resp.json();
-  buildFilterBar();
-  renderCards();
-  updateUIState();
-  updateStatusPill();
+  await rescanDirectories({ silent: true });
 
   // Background pre-warm top tracks once audio context unlocks on first click, or keep ready
   document.addEventListener('pointerdown', () => {
     ensureAudioCtx();
-    // Pre-decode newest Javanese Gamelan x Breaks + SuperCollider Modular batches!
-    ['y1', 'y2', 'y3', 'y4', 'x1', 'w1', 't1', 't4'].forEach(id => loadTrackBuffer(id));
+    // Pre-decode newest Hard Techno x Breaks + top Claude leads!
+    ['y1', 'y2', 'y3', 'y4', 'cl22', 'cl19', 'cl23', 'cl25'].forEach(id => loadTrackBuffer(id));
   }, { once: true });
 
   requestAnimationFrame(rafLoop);
