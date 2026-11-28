@@ -479,9 +479,9 @@ const cardsGrid = document.getElementById('cardsGrid');
 const filterBar = document.getElementById('filterBar');
 
 let candidates = [];
-let activeId = 'w1';
-let slotAId = 'w1';
-let slotBId = 't1';
+let activeId = 'x1';
+let slotAId = 'x1';
+let slotBId = 'x5';
 let activeFilter = 'All';
 let activeSection = 'full';
 let loopSection = true;
@@ -1095,7 +1095,7 @@ async function boot() {
   document.addEventListener('pointerdown', () => {
     ensureAudioCtx();
     // Pre-decode newest Javanese Gamelan x Breaks + SuperCollider Modular batches!
-    ['w1', 'w2', 'w3', 'w4', 't1', 't2', 't4', 's2'].forEach(id => loadTrackBuffer(id));
+    ['x1', 'x2', 'x3', 'x4', 'x5', 'w1', 't1', 't4'].forEach(id => loadTrackBuffer(id));
   }, { once: true });
 
   requestAnimationFrame(rafLoop);
