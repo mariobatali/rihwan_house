@@ -1,0 +1,74 @@
+{
+  "name": "My video (replace every time with your own, in seconds)",
+  "duration": 60.0,
+  "bpm": 160,
+  "markers": {
+    "logo": 1.0,
+    "title": 52.0
+  },
+  "flashes": [
+    8.0,
+    11.0,
+    14.0,
+    26.0,
+    29.0,
+    32.0
+  ],
+  "victory": 44.0,
+  "silence_from": 56.0,
+  "structure": {
+    "intro": [
+      0.0,
+      8.0
+    ],
+    "act1": [
+      8.0,
+      17.0
+    ],
+    "lull": [
+      17.0,
+      26.0
+    ],
+    "act3": [
+      26.0,
+      41.0
+    ],
+    "victory": [
+      44.0,
+      60.0
+    ],
+    "loop": 3.0,
+    "landing": 4.0
+  },
+  "sections": {
+    "intro": [
+      0.0,
+      8.0
+    ],
+    "act1": [
+      8.0,
+      17.0
+    ],
+    "lull": [
+      17.0,
+      26.0
+    ],
+    "act3": [
+      26.0,
+      41.0
+    ],
+    "victory": [
+      44.0,
+      46.0
+    ],
+    "outro": [
+      46.0,
+      56.0
+    ],
+    "silence": [
+      56.0,
+      60.0
+    ]
+  },
+  "notes": "flashes: cuts or hits that must land on a downbeat. structure: the timeline a composer is written to (song mode cuts scores by it; loop = seconds per repeating window, 2 bars at 160 BPM = 3.0). sections: measurement windows for the audits. silence_from: where the video's own audio needs the music gone (omit if none)."
+}

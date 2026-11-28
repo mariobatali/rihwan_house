@@ -16,3 +16,11 @@ node_modules/
 # OS & editor clutter
 .DS_Store
 Thumbs.db
+
+# Local project workspace (not part of the toolkit): scratch output and the A/B studio hand-off folder
+Claude outputs/
+handoff_claude/
+
+# The example trailer scores are published as MP3 (examples/scores).
+# Everything in renders/ (all WAVs, candidates, previews, reference-inspired studies) stays local.
+!examples/scores/*.mp3

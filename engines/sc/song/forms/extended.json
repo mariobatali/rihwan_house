@@ -1,0 +1,20 @@
+{
+  "name": "extended",
+  "about": "About 4:40, DJ-friendly. Drums-only intro and outro for mixing, two breakdowns with builds, three drops.",
+  "accent_every": 4,
+  "sections": [
+    {"name": "intro",       "src": "intro"},
+    {"name": "drums in",    "src": "act1", "loops": 8,  "stems": {"music": 0.0, "bass": 0.0}},
+    {"name": "groove",      "src": "act1", "loops": 8,  "stems": {"music": 0.0}},
+    {"name": "drop A",      "src": "act1", "loops": 16},
+    {"name": "breakdown",   "src": "act1", "loops": 8,  "stems": {"drum": 0.0, "bass": 0.5}},
+    {"name": "build",       "src": "lull"},
+    {"name": "drop B",      "src": "act3", "loops": 16},
+    {"name": "break 2",     "src": "act3", "loops": 4,  "stems": {"drum": 0.0}},
+    {"name": "build 2",     "src": "lull"},
+    {"name": "peak",        "src": ["act3", "ritual"], "loops": 16},
+    {"name": "outro",       "src": "act3", "loops": 8,  "stems": {"music": 0.0}},
+    {"name": "drums out",   "src": "act1", "loops": 4,  "stems": {"music": 0.0, "bass": 0.0}},
+    {"name": "end",         "src": "victory"}
+  ]
+}

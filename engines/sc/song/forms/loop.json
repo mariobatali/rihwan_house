@@ -1,0 +1,8 @@
+{
+  "name": "loop",
+  "about": "About 1:12 of the Act III groove with no intro or ending, for games, menus and stingers. 24 windows in three 8-window phrases; the last window leads back into the first and its ringing tail is wrapped onto the start.",
+  "accent_every": 8,
+  "sections": [
+    {"name": "loop", "src": "act3", "loops": 24}
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "name": "Superdemon 5.0 kinetic trailer (1080p60, 36.567 s)",
+  "duration": 36.567,
+  "bpm": 160,
+  "markers": {
+    "sigil": 0.85,
+    "portal": 1.45,
+    "blackout": 2.5,
+    "warden": 16.983,
+    "title": 30.367,
+    "videoFadeIn": 35.917
+  },
+  "flashes": [
+    4.467,
+    7.667,
+    10.667,
+    17.367,
+    20.367,
+    23.567,
+    26.767
+  ],
+  "nodes": [
+    28.367,
+    28.733,
+    29.05,
+    29.417
+  ],
+  "victory": 29.817,
+  "silence_from": 33.9,
+  "structure": {
+    "intro": [
+      0.0,
+      4.467
+    ],
+    "act1": [
+      4.467,
+      13.667
+    ],
+    "lull": [
+      13.667,
+      17.367
+    ],
+    "act3": [
+      17.367,
+      26.767
+    ],
+    "ritual": [
+      26.767,
+      29.817
+    ],
+    "victory": [
+      29.817,
+      36.57
+    ],
+    "loop": 3.0,
+    "landing": 4.1
+  },
+  "sections": {
+    "intro": [
+      0.0,
+      4.4
+    ],
+    "act1": [
+      4.467,
+      13.667
+    ],
+    "lull": [
+      13.8,
+      16.9
+    ],
+    "act3": [
+      17.367,
+      26.767
+    ],
+    "ritual": [
+      26.767,
+      29.817
+    ],
+    "victory": [
+      29.817,
+      31.2
+    ],
+    "outro": [
+      30.367,
+      33.9
+    ],
+    "silence": [
+      33.95,
+      36.5
+    ]
+  },
+  "notes": "Music fades 30.8 -> 33.9 s and must be digital silence after 33.9 s: the game's Sanctus chime plays there in the trailer audio."
+}

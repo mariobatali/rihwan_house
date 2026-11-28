@@ -4,3 +4,5 @@ soundfile>=0.12
 librosa>=0.10
 imageio-ffmpeg>=0.4
 yt-dlp>=2024.1
+pyloudnorm>=0.1      # loudness matching + trailer_audit.py (Claude line)
+matplotlib>=3.7      # tools/claude_qa/spectro.py
