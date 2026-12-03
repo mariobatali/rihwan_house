@@ -49,8 +49,8 @@ Use it as the template for your own finals step.
 ## 4. Check sync, arc and gaps
 
 ```bash
-python tools/trailer/trailer_audit.py renders/<a>.wav renders/<b>.wav --cues my_cues.json
-python tools/audio/spectro.py renders/<a>.wav a.png --cues my_cues.json
+uv run tools/trailer/trailer_audit.py renders/<a>.wav renders/<b>.wav --cues my_cues.json
+uv run tools/audio/spectro.py renders/<a>.wav a.png --cues my_cues.json
 ```
 
 | Check | Target |

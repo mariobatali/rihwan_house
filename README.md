@@ -24,7 +24,7 @@ What you can do with it:
 
 ## 1. Set up the rig
 
-Requires **Python 3.10+**. Node.js 18+ is only needed for the JS synth and the studio.
+Python deps are declared in `pyproject.toml` and run through [uv](https://docs.astral.sh/uv/): `uv sync` once, then `uv run <script>.py` (uv fetches Python 3.12 itself). Node.js 18+ is only needed for the JS synth and the studio.
 
 ```bash
 # Linux / headless: SuperCollider 3.13 + sc3-plugins from apt, mi-UGens built from source, Python deps
@@ -34,7 +34,7 @@ source ~/sc-rig/env.sh
 # Samples (breaks, gamelan, kicks, textures) are not in git: point at your copy of vendor/sc
 export RIHWAN_VENDOR_SC=/path/to/vendor/sc      # the files needed are listed in tools/rig/samples_required.txt
 
-python tools/rig/doctor.py --smoke              # every line should say ok
+uv run tools/rig/doctor.py --smoke              # every line should say ok
 ```
 
 On Windows the composers use a portable SuperCollider in `vendor/sc/` with no setup; see [docs/SUPERCOLLIDER_RIG.md](docs/SUPERCOLLIDER_RIG.md). Every script reads these environment variables:
@@ -54,8 +54,8 @@ The gamelan bank is Digitopia's open [CDM-GAMELAN-SAMPLE-LIBRARY](https://github
 ### Render a track
 
 ```bash
-python engines/sc/compose_claude_groove3.py cl25   # one track  -> renders/candidate_cl25.{wav,mp3}
-python engines/sc/compose_claude_groove3.py        # every track in that composer (~10 s each)
+uv run engines/sc/compose_claude_groove3.py cl25   # one track  -> renders/candidate_cl25.{wav,mp3}
+uv run engines/sc/compose_claude_groove3.py        # every track in that composer (~10 s each)
 ```
 
 | Ids | Composer (`engines/sc/`) | Styles |
@@ -79,11 +79,11 @@ Each composer builds timed events in Python and writes a SuperCollider `Score`. 
 Every composer writes a short, complete cue: intro, a drop, a breakdown and build, a peak, an ending. Song mode cuts that cue into its own sections and re-sequences them into music of any length. It re-renders event by event, never splicing audio. Effect states carry over correctly between sections, crashes land only on phrase starts, and per-section stem moves give drums-only intros or no-drum breakdowns.
 
 ```bash
-python engines/sc/compose_song.py cl25                      # radio edit, ~2:30
-python engines/sc/compose_song.py cl2 cl17 --form extended   # ~4:40, drums-only intro and outro for DJs
-python engines/sc/compose_song.py cl33 --form loop           # seamless ~1:12 loop for games and menus
-python engines/sc/compose_song.py cl6 --form my_form.json    # your own arrangement
-python engines/sc/compose_song.py --forms                    # list the built-in forms
+uv run engines/sc/compose_song.py cl25                      # radio edit, ~2:30
+uv run engines/sc/compose_song.py cl2 cl17 --form extended   # ~4:40, drums-only intro and outro for DJs
+uv run engines/sc/compose_song.py cl33 --form loop           # seamless ~1:12 loop for games and menus
+uv run engines/sc/compose_song.py cl6 --form my_form.json    # your own arrangement
+uv run engines/sc/compose_song.py --forms                    # list the built-in forms
 ```
 
 A form is a short JSON list of sections. Each section names a source (`intro`, `act1`, `lull`, `act3`, `ritual`, `victory`), how many 2-bar windows to play, and optional stem gains:
@@ -116,8 +116,8 @@ node engines/js/dnb_loop.mjs --preset 01_celestial_chimes
 3. **Check sync and arc:**
 
 ```bash
-python tools/trailer/trailer_audit.py renders/candidate_cl25.wav --cues my_cues.json   # flash punch, lull depth, silence gaps
-python tools/audio/spectro.py renders/candidate_cl25.wav cl25.png --cues my_cues.json  # cue lines over the spectrogram
+uv run tools/trailer/trailer_audit.py renders/candidate_cl25.wav --cues my_cues.json   # flash punch, lull depth, silence gaps
+uv run tools/audio/spectro.py renders/candidate_cl25.wav cl25.png --cues my_cues.json  # cue lines over the spectrogram
 npm run studio -- --video path/to/my_video.mp4                                          # local A/B studio with the picture
 ```
 
@@ -126,9 +126,9 @@ The included composers are written to the example trailer's timeline (`tools/tra
 ## 4. Check any mix
 
 ```bash
-python tools/audio/audit.py renders/songs/song_cl25_radio.wav   # loudness, true peak, sections, swing, dropouts, balance, "tonal"
-python tools/audio/spectro.py renders/songs/song_cl25_radio.wav cl25.png
-python tools/audit_renders.py t1 t2 t3 t4                       # 6-band balance, mono compatibility and swing for a batch
+uv run tools/audio/audit.py renders/songs/song_cl25_radio.wav   # loudness, true peak, sections, swing, dropouts, balance, "tonal"
+uv run tools/audio/spectro.py renders/songs/song_cl25_radio.wav cl25.png
+uv run tools/audit_renders.py t1 t2 t3 t4                       # 6-band balance, mono compatibility and swing for a batch
 ```
 
 "Tonal" flags persistent narrow peaks between 1.2 and 9 kHz: stray chimes, buzz, FM chatter. Clean drum and bass mixes stay at or under 0.05. Pads and gamelan score higher by nature, so compare versions.

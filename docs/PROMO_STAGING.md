@@ -30,10 +30,10 @@ Whenever you pick favorite candidate(s) in the A/B Studio (`http://127.0.0.1:417
 
 ```bash
 # Stage audio files only (WAV + MP3 + STAGED_TRACKS.md)
-python tools/stage_promo.py t1 t4 s2
+uv run tools/stage_promo.py t1 t4 s2
 
 # Stage audio AND mux ready-to-share 1080p60 MP4 previews with trailer SFX!
-python tools/stage_promo.py t1 t4 --mux --music-vol 0.85 --sfx-vol 0.62
+uv run tools/stage_promo.py t1 t4 --mux --music-vol 0.85 --sfx-vol 0.62
 ```
 
 This keeps `superdemon_4` completely clean (zero untracked audio/SC bloat in the game repo) and puts only the final curated deliverables into `superdemon_all/promo/5.0/staged/`.

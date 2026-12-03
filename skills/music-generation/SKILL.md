@@ -45,12 +45,12 @@ Every composer writes a short, complete cue: intro, Act I drop, breakdown and bu
 ## 3. Song mode
 
 ```bash
-python engines/sc/compose_song.py cl25                      # radio edit, ~2:30
-python engines/sc/compose_song.py cl2 cl17 --form extended   # ~4:40, drums-only intro/outro for DJs
-python engines/sc/compose_song.py cl33 --form loop           # seamless ~1:12 loop
-python engines/sc/compose_song.py cl6 --form my_form.json    # your own arrangement
-python engines/sc/compose_song.py cl6 --cues my_cues.json    # a composer written to another timeline
-python engines/sc/compose_song.py --forms                    # list built-in forms
+uv run engines/sc/compose_song.py cl25                      # radio edit, ~2:30
+uv run engines/sc/compose_song.py cl2 cl17 --form extended   # ~4:40, drums-only intro/outro for DJs
+uv run engines/sc/compose_song.py cl33 --form loop           # seamless ~1:12 loop
+uv run engines/sc/compose_song.py cl6 --form my_form.json    # your own arrangement
+uv run engines/sc/compose_song.py cl6 --cues my_cues.json    # a composer written to another timeline
+uv run engines/sc/compose_song.py --forms                    # list built-in forms
 ```
 
 Output: `renders/songs/song_<id>_<form>.{wav,mp3,json}`. The `.json` is the section map, and the audit and spectrogram read it automatically. A radio edit renders in about 25 s, an extended version in about a minute.

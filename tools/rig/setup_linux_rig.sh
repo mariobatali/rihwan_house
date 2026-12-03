@@ -13,7 +13,9 @@ if [ "${SKIP_APT:-0}" != "1" ]; then
   $SUDO apt-get install -y supercollider-language supercollider-server sc3-plugins-language sc3-plugins-server \
     cmake g++ git python3-pip
 fi
-python3 -m pip install -r "$REPO/requirements.txt" 2>/dev/null || python3 -m pip install --break-system-packages -r "$REPO/requirements.txt"
+# Python deps live in pyproject.toml. uv reads them directly (uv sync also works for a local .venv).
+python3 -m pip install uv 2>/dev/null || python3 -m pip install --break-system-packages uv
+python3 -m uv pip install --system --break-system-packages -r "$REPO/pyproject.toml"
 # Mutable Instruments UGens (MiPlaits, MiRings, MiClouds ...) built against the matching SC headers
 SCV="$(sclang -v 2>/dev/null | grep -o '3\.[0-9]*\.[0-9]*' | head -1 || echo 3.13.0)"
 [ -d "$PREFIX/sc_src" ] || git clone --depth 1 --branch "Version-$SCV" https://github.com/supercollider/supercollider.git "$PREFIX/sc_src"

@@ -7,6 +7,6 @@
 | `measure.py` | The shared measurements, also used by `tools/trailer/trailer_audit.py`. |
 
 ```bash
-python tools/audio/audit.py renders/songs/song_cl25_radio.wav
-python tools/audio/spectro.py renders/songs/song_cl25_radio.wav cl25.png
+uv run tools/audio/audit.py renders/songs/song_cl25_radio.wav
+uv run tools/audio/spectro.py renders/songs/song_cl25_radio.wav cl25.png
 ```

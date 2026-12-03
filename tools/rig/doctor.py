@@ -32,7 +32,7 @@ for mod, need in [("numpy", 1), ("scipy", 1), ("soundfile", 1), ("pyloudnorm", 1
         ok(mod)
     except Exception:
         if need:
-            bad(f"{mod} missing (pip install -r requirements.txt)")
+            bad(f"{mod} missing (run `uv sync` in the repo root)")
         else:
             print(f"  warn {mod} missing (only needed for spectro.py)")
 

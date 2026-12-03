@@ -14,6 +14,6 @@ Cue sheet fields:
 - `silence_from`: where the music must be gone.
 
 ```bash
-python tools/trailer/trailer_audit.py renders/candidate_cl2.wav --cues tools/trailer/cues_template.json
-python tools/audio/spectro.py renders/candidate_cl2.wav cl2.png --cues tools/trailer/cues_superdemon5.json
+uv run tools/trailer/trailer_audit.py renders/candidate_cl2.wav --cues tools/trailer/cues_template.json
+uv run tools/audio/spectro.py renders/candidate_cl2.wav cl2.png --cues tools/trailer/cues_superdemon5.json
 ```
