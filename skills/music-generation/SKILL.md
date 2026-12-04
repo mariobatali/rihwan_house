@@ -120,5 +120,5 @@ Limits:
 - sclang hangs instead of exiting on a script error, so always run it with a timeout (the composers and the doctor do). Long song scores are written in chunks of 800 events per closure.
 - MiPlaits FM can blow up; keep `Sanitize` + `clip2` on its output.
 - Renders vary slightly run to run (MiClouds and LFNoise randomness).
-- Headless sclang needs `QT_QPA_PLATFORM=offscreen` and a writable `XDG_RUNTIME_DIR`.
+- Headless sclang on Linux needs `QT_QPA_PLATFORM=offscreen` and a writable `XDG_RUNTIME_DIR`. Never set it on Windows: the portable rig ships only the `windows` Qt plugin, so sclang shows a "no Qt platform plugin" dialog and hangs.
 - mi-UGens has a git submodule (libsamplerate for MiBraids). Clone it with `--recurse-submodules`. Its parallel build can race, and the setup script retries serially.

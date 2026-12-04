@@ -43,8 +43,9 @@ WORK = os.path.join(base.WORK_DIR, "songs")
 
 def run_sc(scd_path, osc_path, raw_path, seconds):
     env = dict(os.environ)
-    env.setdefault("QT_QPA_PLATFORM", "offscreen")
-    env.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
+    if not base.IS_WIN:  # Windows' portable SC ships only the 'windows' Qt plugin; offscreen pops a modal and hangs
+        env.setdefault("QT_QPA_PLATFORM", "offscreen")
+        env.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
     for p in (osc_path, raw_path):
         if os.path.exists(p):
             os.remove(p)

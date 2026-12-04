@@ -86,7 +86,8 @@ Score([[0.0, ['/d_recv', def.asBytes]], [0.0, ['/s_new', 'doctor', 1000, 0, 0]],
 """ % osc.replace("\\", "/")
     open(scd, "w").write(code)
     env = dict(os.environ)
-    env.setdefault("QT_QPA_PLATFORM", "offscreen")
+    if not base.IS_WIN:  # Windows' portable SC ships only the 'windows' Qt plugin; offscreen pops a modal and hangs
+        env.setdefault("QT_QPA_PLATFORM", "offscreen")
     try:
         r1 = subprocess.run([base.SCLANG, "-l", base.SCLANG_CONF, scd], stdin=subprocess.DEVNULL, capture_output=True,
                             text=True, timeout=90, env=env)
