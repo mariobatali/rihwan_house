@@ -4,8 +4,8 @@
     python tools/rig/doctor.py            # rig, plugins, samples, python deps
     python tools/rig/doctor.py --smoke    # + a 1-second non-realtime render through MiPlaits and JPverb
 
-Reads the same settings as the composers (RIHWAN_SCLANG, RIHWAN_SCSYNTH, RIHWAN_SCLANG_CONF,
-RIHWAN_UGEN_PATHS, RIHWAN_VENDOR_SC, RIHWAN_WORK; on Windows the portable rig in vendor/sc is the default).
+Reads the same settings as the composers (SC_HOME, RIHWAN_SCLANG, RIHWAN_SCSYNTH, RIHWAN_SCLANG_CONF,
+RIHWAN_UGEN_PATHS, RIHWAN_VENDOR_SC, RIHWAN_WORK; on Windows SC_HOME defaults to vendor/sc when unset).
 Exit code 0 when everything needed is present.
 """
 import importlib, os, shutil, subprocess, sys, tempfile
@@ -85,12 +85,9 @@ Score([[0.0, ['/d_recv', def.asBytes]], [0.0, ['/s_new', 'doctor', 1000, 0, 0]],
 )
 """ % osc.replace("\\", "/")
     open(scd, "w").write(code)
-    env = dict(os.environ)
-    if not base.IS_WIN:  # Windows' portable SC ships only the 'windows' Qt plugin; offscreen pops a modal and hangs
-        env.setdefault("QT_QPA_PLATFORM", "offscreen")
     try:
         r1 = subprocess.run([base.SCLANG, "-l", base.SCLANG_CONF, scd], stdin=subprocess.DEVNULL, capture_output=True,
-                            text=True, timeout=90, env=env)
+                            text=True, timeout=90, **base.sclang_popen_kwargs())
         log = (r1.stdout + r1.stderr)[-600:]
     except subprocess.TimeoutExpired as e:
         log = "sclang timed out (it hangs instead of exiting on a script error)"

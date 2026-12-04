@@ -22,8 +22,8 @@ Palette (deliberately away from the gamelan / piano / guitar / choir lines):
   metal & glass shatter, breath, bell-pad, MiRings modal sigil bells, MiClouds smear,
   JPverb + Greyhole, detuned VarSaw halo voices, sub + 80-180 Hz body bass.
 
-Runs on the Windows portable rig (vendor/sc/*.exe) or any system SuperCollider via env:
-  RIHWAN_SCLANG, RIHWAN_SCSYNTH, RIHWAN_SCLANG_CONF, RIHWAN_UGEN_PATHS,
+Runs on the Windows portable rig (SC_HOME, defaulting to vendor/sc) or any system SuperCollider via env:
+  SC_HOME, RIHWAN_SCLANG, RIHWAN_SCSYNTH, RIHWAN_SCLANG_CONF, RIHWAN_UGEN_PATHS,
   RIHWAN_VENDOR_SC (samples root), RIHWAN_RENDERS (output dir), RIHWAN_WORK (scratch).
 
 Usage:  python engines/sc/compose_claude_sigil.py            # renders cl1 cl2
@@ -45,24 +45,42 @@ from scipy.ndimage import maximum_filter1d
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 IS_WIN = os.name == "nt"
 VENDOR = os.environ.get("RIHWAN_VENDOR_SC", os.path.join(ROOT, "vendor", "sc"))
+SC_HOME = os.environ.get("SC_HOME") or os.path.join(ROOT, "vendor", "sc")
 WORK_DIR = os.environ.get("RIHWAN_WORK", os.path.join(ROOT, "vendor", "sc", "work_claude"))
 OUT_DIR = os.environ.get("RIHWAN_RENDERS", os.path.join(ROOT, "renders"))
 os.makedirs(WORK_DIR, exist_ok=True)
 os.makedirs(OUT_DIR, exist_ok=True)
 
 if IS_WIN:
-    _core = os.path.join(ROOT, "vendor", "sc", "core", "SuperCollider")
-    _ext = os.path.join(ROOT, "vendor", "sc", "ext")
+    _core = os.path.join(SC_HOME, "core", "SuperCollider")
+    _ext = os.path.join(SC_HOME, "ext")
     SCLANG = os.environ.get("RIHWAN_SCLANG", os.path.join(_core, "sclang.exe"))
     SCSYNTH = os.environ.get("RIHWAN_SCSYNTH", os.path.join(_core, "scsynth.exe"))
-    SCLANG_CONF = os.environ.get("RIHWAN_SCLANG_CONF", os.path.join(ROOT, "vendor", "sc", "sclang_conf.yaml"))
+    SCLANG_CONF = os.environ.get("RIHWAN_SCLANG_CONF", os.path.join(SC_HOME, "sclang_conf.yaml"))
     UGEN_PATHS = os.environ.get("RIHWAN_UGEN_PATHS", ";".join([
         os.path.join(_core, "plugins"), os.path.join(_ext, "SC3plugins"), os.path.join(_ext, "mi-UGens")]))
 else:
     SCLANG = os.environ.get("RIHWAN_SCLANG", "sclang")
     SCSYNTH = os.environ.get("RIHWAN_SCSYNTH", "scsynth")
-    SCLANG_CONF = os.environ.get("RIHWAN_SCLANG_CONF", os.path.join(ROOT, "vendor", "sc", "sclang_conf.yaml"))
+    SCLANG_CONF = os.environ.get("RIHWAN_SCLANG_CONF", os.path.join(SC_HOME, "sclang_conf.yaml"))
     UGEN_PATHS = os.environ.get("RIHWAN_UGEN_PATHS", "/usr/lib/SuperCollider/plugins")
+
+
+def sclang_popen_kwargs():
+    """Build env/flags for sclang: on Windows pop QT_QPA_PLATFORM and hide console."""
+    env = dict(os.environ)
+    kw = {"env": env}
+    if IS_WIN:
+        env.pop("QT_QPA_PLATFORM", None)
+        si = subprocess.STARTUPINFO()
+        si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        si.wShowWindow = 0
+        kw["creationflags"] = subprocess.CREATE_NEW_CONSOLE
+        kw["startupinfo"] = si
+    else:
+        env.setdefault("QT_QPA_PLATFORM", "offscreen")
+        env.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
+    return kw
 
 try:
     import imageio_ffmpeg
@@ -836,12 +854,8 @@ def render(vid):
     code, nb, ne = build_score(spec, osc)
     with open(scd, "w", encoding="utf-8") as f:
         f.write(code)
-    env = dict(os.environ)
-    if not IS_WIN:
-        env.setdefault("QT_QPA_PLATFORM", "offscreen")
-        env.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
     r1 = subprocess.run([SCLANG, "-l", SCLANG_CONF, scd], stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                        timeout=120, env=env)
+                        timeout=120, **sclang_popen_kwargs())
     if not os.path.exists(osc):
         return vid, False, f"sclang rc={r1.returncode}\n{r1.stdout[-1500:]}\n{r1.stderr[-800:]}"
     r2 = subprocess.run([SCSYNTH, "-N", osc, "_", raw, str(SR), "WAV", "float", "-o", "2", "-m", "262144", "-w", "1024",

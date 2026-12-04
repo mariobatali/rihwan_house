@@ -42,16 +42,12 @@ WORK = os.path.join(base.WORK_DIR, "songs")
 
 
 def run_sc(scd_path, osc_path, raw_path, seconds):
-    env = dict(os.environ)
-    if not base.IS_WIN:  # Windows' portable SC ships only the 'windows' Qt plugin; offscreen pops a modal and hangs
-        env.setdefault("QT_QPA_PLATFORM", "offscreen")
-        env.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
     for p in (osc_path, raw_path):
         if os.path.exists(p):
             os.remove(p)
     try:
         r1 = subprocess.run([base.SCLANG, "-l", base.SCLANG_CONF, scd_path], stdin=subprocess.DEVNULL,
-                            capture_output=True, text=True, timeout=300, env=env)
+                            capture_output=True, text=True, timeout=300, **base.sclang_popen_kwargs())
     except subprocess.TimeoutExpired:
         raise SystemExit("sclang timed out writing the song score")
     if not os.path.exists(osc_path):

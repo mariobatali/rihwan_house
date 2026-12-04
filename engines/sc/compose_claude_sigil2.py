@@ -1072,13 +1072,9 @@ def render(vid):
             os.remove(p)
     with open(scd, "w", encoding="utf-8") as f:
         f.write(k.emit(osc))
-    env = dict(os.environ)
-    if not base.IS_WIN:
-        env.setdefault("QT_QPA_PLATFORM", "offscreen")
-        env.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
     try:
         r1 = subprocess.run([base.SCLANG, "-l", base.SCLANG_CONF, scd], stdin=subprocess.DEVNULL, capture_output=True,
-                            text=True, timeout=90, env=env)
+                            text=True, timeout=90, **base.sclang_popen_kwargs())
     except subprocess.TimeoutExpired:
         return vid, False, "sclang timed out (likely a SynthDef parse error)"
     if not os.path.exists(osc):

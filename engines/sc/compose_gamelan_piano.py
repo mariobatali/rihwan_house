@@ -41,8 +41,9 @@ import imageio_ffmpeg
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SC_ROOT = os.path.join(ROOT, "vendor", "sc")
-SC_CORE = os.path.join(SC_ROOT, "core", "SuperCollider")
-EXT_DIR = os.path.join(SC_ROOT, "ext")
+SC_HOME = os.environ.get("SC_HOME") or SC_ROOT
+SC_CORE = os.path.join(SC_HOME, "core", "SuperCollider")
+EXT_DIR = os.path.join(SC_HOME, "ext")
 PREP_DIR = os.path.join(SC_ROOT, "prep")
 GAM_FULL = os.path.join(PREP_DIR, "gamelan_full")
 PIANO_DIR = os.path.join(PREP_DIR, "piano")
@@ -53,7 +54,7 @@ os.makedirs(OUT_DIR, exist_ok=True)
 
 SCLANG = os.path.join(SC_CORE, "sclang.exe")
 SCSYNTH = os.path.join(SC_CORE, "scsynth.exe")
-SCLANG_CONF = os.path.join(SC_ROOT, "sclang_conf.yaml")
+SCLANG_CONF = os.path.join(SC_HOME, "sclang_conf.yaml")
 UGEN_PATHS = ";".join([
     os.path.join(SC_CORE, "plugins"),
     os.path.join(EXT_DIR, "SC3plugins"),
@@ -766,7 +767,18 @@ def render_variant(vid):
     with open(scd_path, "w", encoding="utf-8") as f:
         f.write(sc_code)
 
-    r1 = subprocess.run([SCLANG, "-l", SCLANG_CONF, scd_path], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=45)
+    env = dict(os.environ)
+    kw = {"env": env}
+    if os.name == "nt":
+        env.pop("QT_QPA_PLATFORM", None)
+        si = subprocess.STARTUPINFO()
+        si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        si.wShowWindow = 0
+        kw["creationflags"] = subprocess.CREATE_NEW_CONSOLE
+        kw["startupinfo"] = si
+    else:
+        env.setdefault("QT_QPA_PLATFORM", "offscreen")
+    r1 = subprocess.run([SCLANG, "-l", SCLANG_CONF, scd_path], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=45, **kw)
     if r1.returncode != 0 or not os.path.exists(osc_path):
         return (vid, False, f"sclang rc={r1.returncode}\n{r1.stdout[-600:]}\n{r1.stderr[-600:]}")
 

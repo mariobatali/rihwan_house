@@ -1153,12 +1153,8 @@ def render(vid):
             os.remove(p)
     with open(scd, "w", encoding="utf-8") as f:
         f.write(k.emit(osc))
-    env = dict(os.environ)
-    if not base.IS_WIN:
-        env.setdefault("QT_QPA_PLATFORM", "offscreen")
-        env.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
     r1 = subprocess.run([base.SCLANG, "-l", base.SCLANG_CONF, scd], stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                        timeout=90, env=env)
+                        timeout=90, **base.sclang_popen_kwargs())
     if not os.path.exists(osc):
         return vid, False, f"sclang rc={r1.returncode}\n{r1.stdout[-2000:]}\n{r1.stderr[-800:]}"
     r2 = subprocess.run([base.SCSYNTH, "-N", osc, "_", raw, str(base.SR), "WAV", "float", "-o", "2", "-m", "262144", "-w", "1024",

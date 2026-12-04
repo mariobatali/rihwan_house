@@ -1,19 +1,23 @@
-# Portable SuperCollider + Eurorack Rig (`vendor/sc/`)
+# Portable SuperCollider + Eurorack Rig (`SC_HOME` + `vendor/sc/`)
 
-`rihwan_house` runs a 100% self-contained, zero-global-install SuperCollider Non-Real-Time (NRT) rendering pipeline inside `vendor/sc/`.
+`rihwan_house` runs a 100% self-contained, zero-global-install SuperCollider Non-Real-Time (NRT) rendering pipeline.
 
-## Directory Layout (`vendor/sc/`, gitignored)
+On Windows, point `SC_HOME` at a portable SuperCollider root containing `core/SuperCollider`, `ext/`, and `sclang_conf.yaml` (falls back to `vendor/sc/` when `SC_HOME` is unset). Project sample libraries and scratch directories (`samples/`, `prep/`, `work/`) stay in `vendor/sc/`.
+
+## Directory Layout (gitignored)
 
 ```text
-vendor/sc/
+$SC_HOME/                       # Portable SuperCollider root (falls back to vendor/sc/)
 ├── core/SuperCollider/         # Portable SuperCollider 3.14.1 Win64 (sclang.exe, scsynth.exe, plugins/)
 ├── ext/
 │   ├── SC3plugins/             # sc3-plugins 3.14.1 (JPverb, Greyhole, NHHall, OteyPiano, etc.)
 │   └── mi-UGens/               # v0.0.9 Mutable Instruments C++ UGens (MiClouds, MiRings, MiElements, MiPlaits, MiRipples, MiBraids, MiVerb)
+└── sclang_conf.yaml            # Tells sclang where ext/SC3plugins and ext/mi-UGens live
+
+vendor/sc/                      # Project samples and scratch (RIHWAN_VENDOR_SC / RIHWAN_WORK)
 ├── samples/                    # Raw downloaded source recordings (breaks, guitars, 181-key Casa da Música Gamelan)
 ├── prep/                       # 44.1 kHz trimmed, peak-normalized WAVs + sample_meta.json + gamelan_full_meta.json + FFT Paulstretch clouds
-├── work/                       # Temporary .scd / .osc / _raw.wav files generated during renders (safe to delete anytime)
-└── sclang_conf.yaml            # Tells sclang where ext/SC3plugins and ext/mi-UGens live
+└── work/                       # Temporary .scd / .osc / _raw.wav files generated during renders (safe to delete anytime)
 ```
 
 ## Two-Step NRT Rendering Recipe
