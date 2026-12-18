@@ -34,10 +34,11 @@ const CLAUDE_HANDOFF_AUDIO_DIR = path.join(CLAUDE_HANDOFF_DIR, 'audio');
 const CLAUDE_OUTPUTS_DIR = path.join(REPO_ROOT, 'Claude outputs');
 
 const cliVideo = getArg('--video', null);
+const envVideo = process.env.RIHWAN_TRAILER_PATH || null;
 const VIDEO_CANDIDATES = [
   ...(cliVideo ? [path.resolve(cliVideo)] : []),
+  ...(envVideo ? [path.resolve(envVideo)] : []),
   path.resolve(REPO_ROOT, '..', 'superdemon_all', 'promo', '5.0', 'superdemon_5.0_trailer_kinetic_1080p60.mp4'),
-  'C:\\Users\\User\\Desktop\\agi_territory\\superdemon_all\\promo\\5.0\\superdemon_5.0_trailer_kinetic_1080p60.mp4',
 ];
 const VIDEO_PATH = VIDEO_CANDIDATES.find(p => fs.existsSync(p)) ?? VIDEO_CANDIDATES[0];
 

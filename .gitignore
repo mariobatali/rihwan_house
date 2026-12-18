@@ -21,6 +21,12 @@ Thumbs.db
 # Local project workspace (not part of the toolkit): scratch output and the A/B studio hand-off folder
 Claude outputs/
 handoff_claude/
+_scratch/
+
+# Personal listening exports & taste data (local only)
+/taste/
+lastfmstats-*.json
+lastfmstats-*.csv
 
 # The example trailer scores are published as MP3 (examples/scores).
 # Everything in renders/ (all WAVs, candidates, previews, reference-inspired studies) stays local.

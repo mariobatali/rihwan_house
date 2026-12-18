@@ -14,8 +14,8 @@ What you can do with it:
 
 | | |
 |---|---|
-| **Render tracks** | 75 tracks in 16 composer scripts across hard techno, hardgroove, tech house, psytrance, jungle/D&B, neurofunk, Detroit and Chicago house, and gamelan fusion |
-| **Make songs and loops** | song mode re-sequences any short cue into a ~2:30 radio edit, a ~4:40 extended DJ version, a seamless game loop, or your own form |
+| **Render tracks** | 78 tracks in 17 composer scripts across hard techno, hardgroove, tech house, psytrance, jungle/D&B, neurofunk, dream rave-house, warm IDM, Detroit and Chicago house, and gamelan fusion |
+| **Make songs and loops** | song mode re-sequences any short cue into a ~2:30 radio edit, a ~3:00 full edit (`full` / `full_deep`), a ~4:40 extended DJ version, a seamless game loop, or your own form |
 | **Score to picture** | write a cue sheet for a video, compose so every cut lands on a downbeat, check sync, arc and the silence gaps the picture needs |
 | **Master and check** | −12 LUFS / −1 dBTP mastering, plus audits for loudness, balance, dropouts, loop seams, flash punch and stray high "interjections" |
 | **Work with an agent** | `skills/` holds the workflows as `SKILL.md` files that Claude (or any agent that reads skills) can follow |
@@ -67,6 +67,7 @@ uv run engines/sc/compose_claude_groove3.py        # every track in that compose
 | cl18–cl24 | `compose_claude_groove2.py` | tech house, hardgroove, tribal, rollers, full-on and forest psytrance |
 | cl25–cl33 | `compose_claude_groove3.py` | tech house × hardgroove, funk hardgroove, full-on psytrance |
 | cl34–cl38 | `compose_claude_sigil2.py` | neurofunk, halftime, '93 darkside, jungle techno, choir over breaks |
+| cl39–cl41 | `compose_claude_electronic.py` | atmospheric jungle, dream rave-house, warm halftime IDM |
 | q1–q4 | `compose_sc_modular.py` | Eurorack modular with real guitars and live breaks |
 | r1–r4, s1–s4, t1–t4 | `compose_gamelan_fusion.py`, `_gendhing.py`, `_dark_breakcore.py` | Javanese gamelan × liquid D&B, rave, jungle and breakcore |
 | u1–u4, v1–v4, w1–w4 | `compose_gamelan_reorchestrated.py`, `_piano.py`, `_fx_variations.py` | re-orchestrated gendhing, piano-only gamelan, glitch/FX gamelan |
@@ -79,7 +80,9 @@ Each composer builds timed events in Python and writes a SuperCollider `Score`. 
 Every composer writes a short, complete cue: intro, a drop, a breakdown and build, a peak, an ending. Song mode cuts that cue into its own sections and re-sequences them into music of any length. It re-renders event by event, never splicing audio. Effect states carry over correctly between sections, crashes land only on phrase starts, and per-section stem moves give drums-only intros or no-drum breakdowns.
 
 ```bash
-uv run engines/sc/compose_song.py cl25                      # radio edit, ~2:30
+uv run engines/sc/compose_song.py cl25                       # radio edit, ~2:30
+uv run engines/sc/compose_song.py cl39 --form full           # ~3:00, longer breakdown + second break + peak
+uv run engines/sc/compose_song.py cl39 --form full_deep      # ~3:00, deeper breaks for pad-heavy tracks
 uv run engines/sc/compose_song.py cl2 cl17 --form extended   # ~4:40, drums-only intro and outro for DJs
 uv run engines/sc/compose_song.py cl33 --form loop           # seamless ~1:12 loop for games and menus
 uv run engines/sc/compose_song.py cl6 --form my_form.json    # your own arrangement
@@ -100,7 +103,7 @@ A form is a short JSON list of sections. Each section names a source (`intro`, `
 ]}
 ```
 
-Songs land in `renders/songs/` with a `.json` section map beside each file. Song mode works for cl1–cl38, and experimentally for the gamelan engines (r, s, t, w ids). See [skills/music-generation](skills/music-generation/SKILL.md) for the details and limits.
+Songs land in `renders/songs/` with a `.json` section map beside each file. Built-in forms live in `engines/sc/song/forms/` (`radio.json`, `full.json`, `full_deep.json`, `extended.json`, `loop.json`). Song mode works for cl1–cl41, and experimentally for the gamelan engines (r, s, t, w ids). See [skills/music-generation](skills/music-generation/SKILL.md) for the details and limits.
 
 ### Zero-dependency JS loop synth
 
@@ -141,7 +144,7 @@ uv run tools/audit_renders.py t1 t2 t3 t4                       # 6-band balance
 rihwan_house/
 ├── engines/
 │   ├── sc/                         # SuperCollider composers (Python -> Score -> scsynth -N -> master)
-│   │   ├── compose_claude_*.py     # cl1–cl38 cue-locked line
+│   │   ├── compose_claude_*.py     # cl1–cl41 cue-locked line
 │   │   ├── compose_gamelan_*.py    # gamelan engines (R/S/T/U/V/W)
 │   │   ├── compose_sc_modular.py, compose_club_techno_house.py, compose_hard_techno_breaks.py
 │   │   ├── compose_song.py + song/ # song mode: capture, arranger, forms, song master

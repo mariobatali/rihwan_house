@@ -26,6 +26,7 @@ base.FINAL_ENDING = True          # chime-free ritual + victory (see compose_cla
 CLAUDE = [
     ("compose_claude_worlds", "WORLDS"), ("compose_claude_club", "CLUB"), ("compose_claude_groove", "GROOVE"),
     ("compose_claude_groove2", "GROOVE2"), ("compose_claude_groove3", "TRACKS"), ("compose_claude_sigil2", "TRACKS"),
+    ("compose_claude_electronic", "TRACKS"),
 ]
 # gamelan engines (chime-free copies in claude_final/) by id prefix
 GAMELAN = {"w": "final_compose_gamelan_fx_variations", "t": "final_compose_gamelan_dark_breakcore",
@@ -47,7 +48,7 @@ def find(vid):
             return mod, "claude"
     if vid[:1] in GAMELAN and vid[1:].isdigit():
         return importlib.import_module(GAMELAN[vid[:1]]), "gamelan"
-    raise SystemExit(f"unknown track id {vid!r}: use cl1-cl38 or a gamelan id like r2, s4, t2, w4")
+    raise SystemExit(f"unknown track id {vid!r}: use cl1-cl41 or a gamelan id like r2, s4, t2, w4")
 
 
 def capture(vid, work_dir):

@@ -1,0 +1,70 @@
+{
+  "name": "full",
+  "about": "About 3:00. Radio shape with a longer breakdown, a short second break before the peak, and a longer peak.",
+  "accent_every": 4,
+  "sections": [
+    {
+      "name": "intro",
+      "src": "intro"
+    },
+    {
+      "name": "groove",
+      "src": "act1",
+      "loops": 4,
+      "stems": {
+        "music": 0.0
+      }
+    },
+    {
+      "name": "drop A",
+      "src": "act1",
+      "loops": 12
+    },
+    {
+      "name": "breakdown",
+      "src": "act3",
+      "loops": 8,
+      "stems": {
+        "drum": 0.0,
+        "bass": 0.4
+      }
+    },
+    {
+      "name": "build",
+      "src": "lull"
+    },
+    {
+      "name": "drop B",
+      "src": "act3",
+      "loops": 12
+    },
+    {
+      "name": "break 2",
+      "src": "act3",
+      "loops": 4,
+      "stems": {
+        "drum": 0.0
+      }
+    },
+    {
+      "name": "peak",
+      "src": [
+        "act3",
+        "ritual"
+      ],
+      "loops": 12
+    },
+    {
+      "name": "outro",
+      "src": "act1",
+      "loops": 4,
+      "stems": {
+        "music": 0.0
+      }
+    },
+    {
+      "name": "end",
+      "src": "victory"
+    }
+  ]
+}
